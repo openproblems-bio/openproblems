@@ -47,5 +47,15 @@ with open(conf_f) as f:
 
 assert conf_data['name'] == 'test_method', "Name should be equal to 'test_method'"
 
+invalid_cmd = cmd.copy()
+invalid_name = 'invalid-name'
+invalid_output = 'src/methods/' + invalid_name
+invalid_cmd[invalid_cmd.index('--name') + 1] = invalid_name
+invalid_cmd[invalid_cmd.index('--output') + 1] = invalid_output
+invalid = subprocess.run(invalid_cmd, cwd=task_template, capture_output=True, text=True)
+assert invalid.returncode != 0, 'A name containing a hyphen was accepted'
+assert 'Name should match the regular expression' in invalid.stderr, invalid.stderr
+assert not path.exists(path.join(task_template, invalid_output)), 'Invalid name created an output directory'
+
 print('All checks succeeded!', flush=True)
 
