@@ -31,11 +31,12 @@ engines:
       - type: apt
         packages: [jq, curl, git]
       - type: docker
-        # download and install quarto-*-linux-amd64.deb from latest release
+        # Install the Quarto package for the image architecture.
         run: |
-          release_info=$(curl -s https://api.github.com/repos/quarto-dev/quarto-cli/releases/latest) && \
-            download_url=$(printf "%s" "$release_info" | jq -r '.assets[] | select(.name | test("quarto-.*-linux-amd64.deb")) | .browser_download_url') && \
-            curl -sL "$download_url" -o /opt/quarto.deb && \
+          arch=$(dpkg --print-architecture) && \
+            release_info=$(curl -fsS https://api.github.com/repos/quarto-dev/quarto-cli/releases/latest) && \
+            download_url=$(printf "%s" "$release_info" | jq -er --arg arch "$arch" '.assets[] | select(.name | endswith("-linux-" + $arch + ".deb")) | .browser_download_url') && \
+            curl -fsSL "$download_url" -o /opt/quarto.deb && \
             dpkg -i /opt/quarto.deb && \
             rm /opt/quarto.deb
 runners:
