@@ -447,7 +447,10 @@ def main(par):
   ####### CREATE OUTPUT DIR #######
   print("Create output dir", flush=True)
   out_dir = Path(par["output"])
-  out_dir.mkdir(exist_ok=True)
+  try:
+    out_dir.mkdir()
+  except FileExistsError:
+    sys.exit(f"Output path '{out_dir}' already exists. Choose a new output directory.")
 
   ####### CREATE CONFIG #######
   print("Create config", flush=True)

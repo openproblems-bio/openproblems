@@ -41,7 +41,7 @@ argument_groups:
       - type: file
         name: --output
         direction: output
-        description: Path to the component directory. Suggested location is `src/<TYPE>s/<NAME>`.
+        description: Path to a new component directory. Suggested location is `src/<TYPE>s/<NAME>`.
         default: src/${VIASH_PAR_TYPE}s/${VIASH_PAR_NAME}
 resources:
   - type: python_script
