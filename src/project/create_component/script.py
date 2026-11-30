@@ -407,7 +407,8 @@ def create_r_script(par, api_spec, type):
 def main(par):
   ####### CHECK INPUTS #######
   print("Check inputs", flush=True)
-  assert re.match("[a-z][a-z0-9_]*", par["name"]), "Name should match the regular expression '[a-z][a-z0-9_]*'. Example: 'my_component'."
+  if not re.fullmatch("[a-z][a-z0-9_]*", par["name"]):
+    sys.exit("Name should match the regular expression '[a-z][a-z0-9_]*'. Example: 'my_component'.")
   assert len(par['name']) <= 50, "Method name should be at most 50 characters."
 
   pretty_name = re.sub("_", " ", par['name']).title()
