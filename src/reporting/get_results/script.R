@@ -6,6 +6,7 @@ par <- list(
   # Inputs
   input_scores = paste0(raw_dir, "/score_uns.yaml"),
   input_trace = paste0(raw_dir, "/trace.txt"),
+  input_runs = NULL,
   input_dataset_info = paste0(processed_dir, "/dataset_info.json"),
   input_method_info = paste0(processed_dir, "/method_info.json"),
   input_metric_info = paste0(processed_dir, "/metric_info.json"),
@@ -84,6 +85,32 @@ map_missing_to_empty <- function(
   mode = c("character", "numeric")
 ) {
   purrr::map(values_list, missing_to_empty, mode = mode)
+}
+
+# Read the runs a benchmark attempted, as recorded by its workflow in `runs.yaml`.
+# Each run has the same columns as a row of the trace, plus what it is.
+read_runs <- function(path) {
+  yaml::read_yaml(path) |>
+    purrr::map_dfr(\(.x) {
+      resources <- .x$resources %||% list()
+      as_number <- \(.v) if (is.null(.v)) NA_real_ else as.numeric(.v)
+      tibble::tibble(
+        id = .x$run_id,
+        step = .x$step,
+        status = .x$status,
+        dataset_name = .x$dataset_id,
+        method_name = .x$method_id,
+        paramset_name = .x$paramset_name %||% NA_character_,
+        paramset = list(.x$paramset),
+        metric_component = .x$metric_component %||% NA_character_,
+        run_exit_code = if (identical(.x$status, "succeeded")) 0L else NA_integer_,
+        run_duration_secs = as_number(resources$duration_secs),
+        run_cpu_pct = as_number(resources$cpu_pct),
+        run_peak_memory_mb = as.integer(ceiling(as_number(resources$peak_memory_mb))),
+        run_disk_read_mb = as.integer(ceiling(as_number(resources$disk_read_mb))),
+        run_disk_write_mb = as.integer(ceiling(as_number(resources$disk_write_mb)))
+      )
+    })
 }
 
 ################################################################################
@@ -200,40 +227,73 @@ if (!all(unique(scores$method_name) %in% method_names)) {
   run_index$method_name <- methods_map[run_index$method_name]
 }
 
-cat("Reading execution trace from '", par$input_trace, "'...\n", sep = "")
-trace <- readr::read_tsv(
-  par$input_trace,
-  col_types = readr::cols(
-    task_id = readr::col_integer(),
-    submit = readr::col_datetime(),
-    .default = readr::col_character(),
-  ),
-  na = c("", "-", "NA")
-) |>
-  # Only keep the most recent run of each process
-  dplyr::group_by(name) |>
-  dplyr::slice_max(submit) |>
-  dplyr::ungroup() |>
-  # Separate process name and id
-  dplyr::mutate(name_copy = name) |>
-  tidyr::separate_wider_delim(
-    name_copy,
-    " ",
-    names = c("process", "id"),
-    too_many = "merge"
-  ) |>
-  dplyr::mutate(id = stringr::str_remove_all(id, "\\(|\\)")) |>
-  # Parse resources
-  dplyr::mutate(
-    run_exit_code = parse_exit_code(exit),
-    run_duration_secs = parse_duration(realtime),
-    run_cpu_pct = parse_cpu_pct(`%cpu`),
-    run_peak_memory_mb = parse_memory(peak_vmem),
-    run_disk_read_mb = parse_memory(rchar),
-    run_disk_write_mb = parse_memory(wchar)
-  )
+if (is.null(par$input_runs) && is.null(par$input_trace)) {
+  stop("Either `--input_runs` or `--input_trace` is required", call. = FALSE)
+}
 
-if (!use_run_ids) {
+trace <- NULL
+if (!is.null(par$input_trace)) {
+  cat("Reading execution trace from '", par$input_trace, "'...\n", sep = "")
+  trace <- readr::read_tsv(
+    par$input_trace,
+    col_types = readr::cols(
+      task_id = readr::col_integer(),
+      submit = readr::col_datetime(),
+      .default = readr::col_character(),
+    ),
+    na = c("", "-", "NA")
+  ) |>
+    # Only keep the most recent run of each process
+    dplyr::group_by(name) |>
+    dplyr::slice_max(submit) |>
+    dplyr::ungroup() |>
+    # Separate process name and id
+    dplyr::mutate(name_copy = name) |>
+    tidyr::separate_wider_delim(
+      name_copy,
+      " ",
+      names = c("process", "id"),
+      too_many = "merge"
+    ) |>
+    dplyr::mutate(id = stringr::str_remove_all(id, "\\(|\\)")) |>
+    # Parse resources
+    dplyr::mutate(
+      run_exit_code = parse_exit_code(exit),
+      run_duration_secs = parse_duration(realtime),
+      run_cpu_pct = parse_cpu_pct(`%cpu`),
+      run_peak_memory_mb = parse_memory(peak_vmem),
+      run_disk_read_mb = parse_memory(rchar),
+      run_disk_write_mb = parse_memory(wchar)
+    )
+}
+
+if (!is.null(par$input_runs)) {
+  # The workflow recorded every run it attempted, failed ones included, with the
+  # resources it used. The trace only adds what a run that failed could not record.
+  cat("Reading runs from '", par$input_runs, "'...\n", sep = "")
+  runs <- read_runs(par$input_runs)
+
+  if (!is.null(trace)) {
+    # a process that was retried appears once per attempt, keep the last one
+    trace_resources <- trace |>
+      dplyr::arrange(dplyr::desc(submit)) |>
+      dplyr::distinct(id, .keep_all = TRUE) |>
+      dplyr::select(id, tidyselect::starts_with("run_"))
+    runs <- runs |>
+      dplyr::left_join(trace_resources, by = "id", suffix = c("", "_trace"))
+    for (col in grep("^run_", names(trace_resources), value = TRUE)) {
+      runs[[col]] <- dplyr::coalesce(runs[[col]], runs[[paste0(col, "_trace")]])
+      runs[[paste0(col, "_trace")]] <- NULL
+    }
+  }
+  # the exit code of a failed run is unknown without the trace
+  runs$run_exit_code[is.na(runs$run_exit_code)] <- -1L
+
+  method_trace <- runs |>
+    dplyr::filter(step != "metric")
+  metric_trace <- runs |>
+    dplyr::filter(step == "metric")
+} else if (!use_run_ids) {
   # Split the process tag: "<dataset>.<method>[.<paramset>][.<metric>]"
   trace <- trace |>
     tidyr::separate_wider_delim(
@@ -371,7 +431,9 @@ summarise_resources <- function(df, group_cols) {
 # several parameter sets contributes one row per set rather than merging them.
 result_keys <- c("dataset_name", "method_name", "paramset_name")
 
-if (use_run_ids) {
+if (!is.null(par$input_runs)) {
+  # the runs are already split into methods and metrics
+} else if (use_run_ids) {
   method_trace <- method_tags |>
     dplyr::inner_join(trace, by = "id", relationship = "many-to-many")
   metric_trace <- metric_tags |>
@@ -403,7 +465,14 @@ metric_component_map <- purrr::map_chr(metric_info, "name") |>
 # Look up parameter sets by method, so that failed runs get their parameters too
 paramset_keys <- c("method_name", "paramset_name")
 paramset_values <- run_index |>
-  dplyr::select(tidyselect::all_of(paramset_keys), paramset) |>
+  dplyr::select(tidyselect::all_of(paramset_keys), paramset)
+if (!is.null(par$input_runs)) {
+  paramset_values <- dplyr::bind_rows(
+    paramset_values,
+    method_trace |> dplyr::select(tidyselect::all_of(paramset_keys), paramset)
+  )
+}
+paramset_values <- paramset_values |>
   dplyr::distinct(dplyr::across(tidyselect::all_of(paramset_keys)), .keep_all = TRUE)
 
 results <- scores |>

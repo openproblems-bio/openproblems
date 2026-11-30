@@ -47,10 +47,19 @@ argument_groups:
         example: resources_test/openproblems/task_results_v4/raw/score_uns.yaml
       - name: "--input_trace"
         type: file
-        required: true
+        required: false
         direction: input
-        description: Nextflow execution trace file
+        description: |
+          Nextflow execution trace file. Required if `--input_runs` is not given. Otherwise
+          only used for the exit code and resources of runs that failed.
         example: resources_test/openproblems/task_results_v4/raw/trace.txt
+      - name: "--input_runs"
+        type: file
+        required: false
+        direction: input
+        description: |
+          The runs of methods and metrics a benchmark attempted (`runs.yaml`), with what each
+          run is, whether it succeeded and the resources it used.
 
   - name: Dataset filtering
     description: |

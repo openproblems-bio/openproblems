@@ -58,6 +58,8 @@
 
 - Move the test resources from S3 to LaminDB, and test `extract_uns_metadata` and `check_dataset_with_schema` on a generated dataset (PR #954).
 
+- Add `--input_runs` to `get_results` and `process_task_results`: the runs a benchmark attempted, as recorded by its workflow, so failed runs are reported and the trace is optional (PR #949).
+
 ## Bug fixes
 
 - Split results by `paramset_name` in `get_results` instead of merging all parameter sets of a method, and show each parameter set as a separate method in `render_report` (PR #946).
