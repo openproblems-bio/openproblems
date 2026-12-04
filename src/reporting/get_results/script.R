@@ -94,6 +94,9 @@ read_runs <- function(path) {
     purrr::map_dfr(\(.x) {
       resources <- .x$resources %||% list()
       as_number <- \(.v) if (is.null(.v)) NA_real_ else as.numeric(.v)
+      # recorded by the workflow if its trace was enabled
+      exit_code <- .x$exit_code %||%
+        if (identical(.x$status, "succeeded")) 0L else NA_integer_
       tibble::tibble(
         id = .x$run_id,
         step = .x$step,
@@ -103,7 +106,7 @@ read_runs <- function(path) {
         paramset_name = .x$paramset_name %||% NA_character_,
         paramset = list(.x$paramset),
         metric_component = .x$metric_component %||% NA_character_,
-        run_exit_code = if (identical(.x$status, "succeeded")) 0L else NA_integer_,
+        run_exit_code = as.integer(exit_code),
         run_duration_secs = as_number(resources$duration_secs),
         run_cpu_pct = as_number(resources$cpu_pct),
         run_peak_memory_mb = as.integer(ceiling(as_number(resources$peak_memory_mb))),
@@ -286,7 +289,7 @@ if (!is.null(par$input_runs)) {
       runs[[paste0(col, "_trace")]] <- NULL
     }
   }
-  # the exit code of a failed run is unknown without the trace
+  # the exit code of a failed run is unknown if nothing recorded it
   runs$run_exit_code[is.na(runs$run_exit_code)] <- -1L
 
   method_trace <- runs |>
