@@ -70,10 +70,16 @@ resources:
     dest: schemas
 
 test_resources:
+  # the scores and trace of a run (task_results_v4), with the examples above
   - type: python_script
     path: /common/component_tests/run_and_check_output.py
   - path: /resources_test/openproblems/task_results_v4
     dest: resources_test/openproblems/task_results_v4
+  # the runs of a run (task_results_v5)
+  - type: python_script
+    path: test_runs.py
+  - path: /resources_test/openproblems/task_results_v5
+    dest: resources_test/openproblems/task_results_v5
 
 engines:
   - type: docker
