@@ -58,7 +58,7 @@
 
 - Move the test resources from S3 to LaminDB, and test `extract_uns_metadata` and `check_dataset_with_schema` on a generated dataset (PR #954).
 
-- Add `--input_runs` to `get_results` and `process_task_results`: the runs a benchmark attempted, as recorded by its workflow, so failed runs are reported and the trace is optional (PR #949).
+- Add `--input_runs` to `get_results` and `process_task_results`: the runs a benchmark attempted, as recorded by its workflow, with their exit codes, resources and scores. If given, the results are made from this file alone, without the scores file or the trace (PR #949).
 
 ## Bug fixes
 

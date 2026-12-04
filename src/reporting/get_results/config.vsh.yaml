@@ -7,22 +7,20 @@ argument_groups:
     arguments:
       - name: --input_scores
         type: file
-        description: Scores YAML file
-        required: true
+        description: Scores YAML file. Required if `--input_runs` is not given, not used otherwise.
+        required: false
         example: resources_test/openproblems/task_results_v4/raw/score_uns.yaml
       - name: --input_trace
         type: file
-        description: |
-          Nextflow trace file. Required if `--input_runs` is not given. Otherwise only used
-          for the exit code and resources of runs that failed.
+        description: Nextflow trace file. Required if `--input_runs` is not given, not used otherwise.
         required: false
         example: resources_test/openproblems/task_results_v4/raw/trace.txt
       - name: --input_runs
         type: file
         description: |
           The runs of methods and metrics a benchmark attempted (`runs.yaml`), with what each
-          run is, whether it succeeded and the resources it used. A failed run that produced
-          no score is reported as a failed result.
+          run is, whether it succeeded, its exit code, the resources it used and, for a metric,
+          its scores. If given, the results are made from this file alone.
         required: false
       - name: --input_dataset_info
         type: file
