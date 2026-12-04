@@ -14,7 +14,7 @@ Run from the root of the repository, which needs the AWS CLI with read access to
 
     AWS_PROFILE=op uv run scripts/create_test_resources/task_results_v4.py
 
-The outputs are stored as one collection, whose uri is printed at the end. Pin that
+The outputs are stored as one folder artifact, whose uri is printed at the end. Pin that
 version in `info.test_resources` of `_viash.yaml`.
 """
 
@@ -36,10 +36,6 @@ RUN_DIR = "s3://openproblems-data/resources/task_batch_integration/results/run_2
 # the raw task_info.yaml has no timestamp, so the one of the run is passed explicitly
 TIMESTAMP = "2025-01-23T18:03:16Z"
 RAW_FILES = ["task_info.yaml", "dataset_uns.yaml", "method_configs.yaml", "metric_configs.yaml", "score_uns.yaml", "trace.txt"]
-PROCESSED_FILES = [
-  "task_info.json", "dataset_info.json", "method_info.json", "metric_info.json",
-  "results.json", "quality_control.json", "task_results.json",
-]
 
 
 def add_dummy_paramsets(scores_path, trace_path):
@@ -108,11 +104,15 @@ subprocess.run(
 )
 shutil.rmtree(work_dir)
 
-helpers.save_collection(
+# no component reads the state or the report, which is large
+(output_dir / "processed" / "state.yaml").unlink()
+(output_dir / "processed" / "report.html").unlink()
+
+artifact = helpers.save_artifact(
   output_dir,
-  [f"raw/{file}" for file in RAW_FILES] + [f"processed/{file}" for file in PROCESSED_FILES],
   key=f"resources_test/{helpers.TASK}/task_results_v4",
   description="Task results in the v4 format (score_uns.yaml and trace.txt) of a batch integration run, raw and processed",
 )
+print(f"lamin://{helpers.INSTANCE}/artifact/{artifact.uid}")
 
 ln.finish()

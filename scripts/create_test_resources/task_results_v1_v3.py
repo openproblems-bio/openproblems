@@ -14,7 +14,7 @@ instance in `.lamin/current_instance`:
 
     uv run scripts/create_test_resources/task_results_v1_v3.py
 
-Each version is stored as one collection, whose uri is printed.
+Each version is stored as one folder artifact, whose uri is printed.
 """
 
 import subprocess
@@ -38,12 +38,11 @@ for version in ["v1", "v2", "v3"]:
     ["aws", "s3", "sync", "--no-sign-request", "--only-show-errors", f"{S3_DIR}/{name}/", str(output_dir)],
     check=True,
   )
-  files = sorted(str(path.relative_to(output_dir)) for path in output_dir.rglob("*") if path.is_file())
-  helpers.save_collection(
+  artifact = helpers.save_artifact(
     output_dir,
-    files,
     key=f"resources_test/{helpers.TASK}/{name}",
     description=f"Task results in the {version} format, an archival copy of the S3 test resources",
   )
+  print(f"lamin://{helpers.INSTANCE}/artifact/{artifact.uid}")
 
 ln.finish()
