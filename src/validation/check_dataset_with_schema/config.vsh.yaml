@@ -31,7 +31,6 @@ resources:
   - type: python_script
     path: script.py
 test_resources:
-  - path: /resources_test/common/pancreas
   - type: python_script
     path: test.py
 engines:
