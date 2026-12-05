@@ -4,7 +4,9 @@ Each script in this directory creates one set of test resources and stores it in
 
 | Script | Artifact | Used by |
 |---|---|---|
-| `task_results_v1_v3.py` | `resources_test/openproblems/task_results_v{1,2,3}` | nothing, an archival copy of the old S3 test resources; v2 and v3 were made with `process_task_results`, see the script |
+| `task_results_v1.py` | `resources_test/openproblems/task_results_v1` | nothing, an archival copy of the old S3 test resources |
+| `task_results_v2.py` | `resources_test/openproblems/task_results_v2` | nothing, an archival copy of the old S3 test resources |
+| `task_results_v3.py` | `resources_test/openproblems/task_results_v3` | nothing, an archival copy of the old S3 test resources |
 | `task_results_v4.py` | `resources_test/openproblems/task_results_v4` | the `reporting` components |
 
 ## Running a script
