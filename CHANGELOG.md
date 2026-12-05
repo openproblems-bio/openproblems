@@ -1,4 +1,4 @@
-# openproblems v3.0.0
+# openproblems v2.1.0
 
 ## Breaking changes
 
@@ -55,6 +55,8 @@
 - Use new functionality in Python `openproblems` package to generate a project's README (PR #938).
 
 - Support AnnData zarr stores (`anndata_zarr`) in the `extract_uns_metadata` and `check_dataset_with_schema` components (PR #948).
+
+- Move the test resources from S3 to LaminDB, and test `extract_uns_metadata` and `check_dataset_with_schema` on a generated dataset (PR #954).
 
 ## Bug fixes
 
