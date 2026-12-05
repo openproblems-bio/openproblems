@@ -45,6 +45,7 @@ workflow run_wf {
       fromState: [
         "input_scores": "input_scores",
         "input_trace": "input_trace",
+        "input_runs": "input_runs",
         "input_dataset_info": "output_dataset",
         "input_method_info": "output_method",
         "input_metric_info": "output_metric"

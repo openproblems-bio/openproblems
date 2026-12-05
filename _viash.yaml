@@ -30,3 +30,6 @@ info:
     # created by scripts/create_test_resources/task_results_v4.py
     - path: lamin://openproblems-bio/openproblems/artifact/iANCWlytPOdNqPTv0000
       dest: resources_test/openproblems/task_results_v4
+    # created by scripts/create_test_resources/task_results_v5.py
+    - path: lamin://openproblems-bio/openproblems/artifact/8gS5evK2riIbyNwU0000
+      dest: resources_test/openproblems/task_results_v5

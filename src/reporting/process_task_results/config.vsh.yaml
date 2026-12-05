@@ -41,16 +41,28 @@ argument_groups:
         example: resources_test/openproblems/task_results_v4/raw/metric_configs.yaml
       - name: "--input_scores"
         type: file
-        required: true
+        required: false
         direction: input
-        description: A YAML file containing the scores of each of the methods
+        description: |
+          A YAML file containing the scores of each of the methods. Required if `--input_runs`
+          is not given, not used otherwise.
         example: resources_test/openproblems/task_results_v4/raw/score_uns.yaml
       - name: "--input_trace"
         type: file
-        required: true
+        required: false
         direction: input
-        description: Nextflow execution trace file
+        description: |
+          Nextflow execution trace file. Required if `--input_runs` is not given, not used
+          otherwise.
         example: resources_test/openproblems/task_results_v4/raw/trace.txt
+      - name: "--input_runs"
+        type: file
+        required: false
+        direction: input
+        description: |
+          The runs of methods and metrics a benchmark attempted (`runs.yaml`), with what each
+          run is, whether it succeeded, its exit code, the resources it used and, for a metric,
+          its scores. If given, the results are made from this file alone.
 
   - name: Dataset filtering
     description: |
