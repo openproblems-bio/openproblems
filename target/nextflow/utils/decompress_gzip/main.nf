@@ -3160,9 +3160,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/utils/decompress_gzip",
     "viash_version" : "0.9.7",
-    "git_commit" : "8b9245e4346cf02c52f97a8997f7b876be50125e",
+    "git_commit" : "ca342947b90c8999e0c69df83138a8b18e67c2a0",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1447-g8b9245e4"
+    "git_tag" : "v1.0.0-1448-gca342947"
   },
   "package_config" : {
     "name" : "openproblems",
@@ -3173,6 +3173,10 @@ meta = [
         {
           "path" : "lamin://openproblems-bio/openproblems/artifact/iANCWlytPOdNqPTv0000",
           "dest" : "resources_test/openproblems/task_results_v4"
+        },
+        {
+          "path" : "lamin://openproblems-bio/openproblems/artifact/8gS5evK2riIbyNwU0000",
+          "dest" : "resources_test/openproblems/task_results_v5"
         }
       ]
     },

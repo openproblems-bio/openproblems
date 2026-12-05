@@ -3118,13 +3118,13 @@ meta = [
         {
           "type" : "file",
           "name" : "--input_scores",
-          "description" : "A YAML file containing the scores of each of the methods",
+          "description" : "A YAML file containing the scores of each of the methods. Required if `--input_runs`\nis not given, not used otherwise.\n",
           "example" : [
             "resources_test/openproblems/task_results_v4/raw/score_uns.yaml"
           ],
           "must_exist" : true,
           "create_parent" : true,
-          "required" : true,
+          "required" : false,
           "direction" : "input",
           "multiple" : false,
           "multiple_sep" : ";"
@@ -3132,13 +3132,24 @@ meta = [
         {
           "type" : "file",
           "name" : "--input_trace",
-          "description" : "Nextflow execution trace file",
+          "description" : "Nextflow execution trace file. Required if `--input_runs` is not given, not used\notherwise.\n",
           "example" : [
             "resources_test/openproblems/task_results_v4/raw/trace.txt"
           ],
           "must_exist" : true,
           "create_parent" : true,
-          "required" : true,
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "file",
+          "name" : "--input_runs",
+          "description" : "The runs of methods and metrics a benchmark attempted (`runs.yaml`), with what each\nrun is, whether it succeeded, its exit code, the resources it used and, for a metric,\nits scores. If given, the results are made from this file alone.\n",
+          "must_exist" : true,
+          "create_parent" : true,
+          "required" : false,
           "direction" : "input",
           "multiple" : false,
           "multiple_sep" : ";"
@@ -3503,9 +3514,9 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/reporting/process_task_results",
     "viash_version" : "0.9.7",
-    "git_commit" : "8b9245e4346cf02c52f97a8997f7b876be50125e",
+    "git_commit" : "ca342947b90c8999e0c69df83138a8b18e67c2a0",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1447-g8b9245e4"
+    "git_tag" : "v1.0.0-1448-gca342947"
   },
   "package_config" : {
     "name" : "openproblems",
@@ -3516,6 +3527,10 @@ meta = [
         {
           "path" : "lamin://openproblems-bio/openproblems/artifact/iANCWlytPOdNqPTv0000",
           "dest" : "resources_test/openproblems/task_results_v4"
+        },
+        {
+          "path" : "lamin://openproblems-bio/openproblems/artifact/8gS5evK2riIbyNwU0000",
+          "dest" : "resources_test/openproblems/task_results_v5"
         }
       ]
     },
@@ -3607,6 +3622,7 @@ workflow run_wf {
       fromState: [
         "input_scores": "input_scores",
         "input_trace": "input_trace",
+        "input_runs": "input_runs",
         "input_dataset_info": "output_dataset",
         "input_method_info": "output_method",
         "input_metric_info": "output_metric"

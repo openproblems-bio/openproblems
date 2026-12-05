@@ -446,9 +446,9 @@ function ViashDockerfile {
 FROM openproblems/base_python:1
 ENTRYPOINT []
 LABEL org.opencontainers.image.description="Companion container for running component utils extract_uns_metadata"
-LABEL org.opencontainers.image.created="2026-12-05T18:22:37Z"
+LABEL org.opencontainers.image.created="2026-12-05T19:53:19Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="8b9245e4346cf02c52f97a8997f7b876be50125e"
+LABEL org.opencontainers.image.revision="ca342947b90c8999e0c69df83138a8b18e67c2a0"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

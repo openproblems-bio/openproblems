@@ -7,14 +7,21 @@ argument_groups:
     arguments:
       - name: --input_scores
         type: file
-        description: Scores YAML file
-        required: true
+        description: Scores YAML file. Required if `--input_runs` is not given, not used otherwise.
+        required: false
         example: resources_test/openproblems/task_results_v4/raw/score_uns.yaml
       - name: --input_trace
         type: file
-        description: Nextflow trace file
-        required: true
+        description: Nextflow trace file. Required if `--input_runs` is not given, not used otherwise.
+        required: false
         example: resources_test/openproblems/task_results_v4/raw/trace.txt
+      - name: --input_runs
+        type: file
+        description: |
+          The runs of methods and metrics a benchmark attempted (`runs.yaml`), with what each
+          run is, whether it succeeded, its exit code, the resources it used and, for a metric,
+          its scores. If given, the results are made from this file alone.
+        required: false
       - name: --input_dataset_info
         type: file
         description: Dataset info JSON file
@@ -63,10 +70,16 @@ resources:
     dest: schemas
 
 test_resources:
+  # the scores and trace of a run (task_results_v4), with the examples above
   - type: python_script
     path: /common/component_tests/run_and_check_output.py
   - path: /resources_test/openproblems/task_results_v4
     dest: resources_test/openproblems/task_results_v4
+  # the runs of a run (task_results_v5)
+  - type: python_script
+    path: test_runs.py
+  - path: /resources_test/openproblems/task_results_v5
+    dest: resources_test/openproblems/task_results_v5
 
 engines:
   - type: docker
