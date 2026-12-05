@@ -21,9 +21,6 @@ config_mods: |
   .runners[.type == "nextflow"].config.script := "process.errorStrategy = 'ignore'"
 info:
   test_resources:
-    - type: s3
-      path: s3://openproblems-data/resources_test/common
-      dest: resources_test/common
-    - type: s3
-      path: s3://openproblems-data/resources_test/openproblems
-      dest: resources_test/openproblems
+    # created by scripts/create_test_resources/task_results_v4.py
+    - path: lamin://openproblems-bio/openproblems/artifact/iANCWlytPOdNqPTv0000
+      dest: resources_test/openproblems/task_results_v4

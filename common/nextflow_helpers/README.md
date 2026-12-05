@@ -2,7 +2,13 @@
 
 ## `helper.nf`
 
-This script contains two helper functions, `findArgumentSchema` and `checkItemAllowed`, that can be used in Nextflow scripts.
+This script contains helper functions that can be used in Nextflow scripts:
+
+* `findArgumentSchema` and `checkItemAllowed`, for looking up an argument's schema and for applying include/exclude lists.
+* `paramsetsFromVariants`, `expandParamsets`, `methodMatchesParamset` and `checkMethodAllowed`, for running parameterised methods once per named parameter set ("paramset") in a `run_benchmark` workflow. The paramsets default to the `info.variants` of the method configs and can be overridden with a yaml file; each run is tagged with `paramset_name` and `paramset` as in the results_v4 schema.
+* `readTaskResources` and `readWorkDirResources`, for reading the resources a task used from the `.command.trace` in its work directory.
+* `readTaskAttempts`, for reading how every task ended (exit code, work directory, last lines of stderr), also the ones that failed or were retried, from the trace file of the run. Meant to be called at the end of a workflow; it never fails.
+* `laminUri`, for the `lamin://` uri of an input that came from LaminDB.
 
 ## `benchmarkHelper.nf`
 

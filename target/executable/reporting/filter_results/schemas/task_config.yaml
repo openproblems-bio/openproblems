@@ -33,6 +33,27 @@ properties:
       image:
         description: "Path to a thumbnail for this OpenProblems task. Should be an *.svg file renderable to a 450x150 px image."
         type: "string"
+      readme:
+        description: "Extra markdown for the task's README. Either a string, which is\
+          \ inserted right before the API section, or a map from a slot to the markdown\
+          \ to insert there."
+        oneOf:
+          - type: "string"
+          - type: "object"
+            additionalProperties: false
+            properties:
+              before_description:
+                description: "Inserted below the summary, above the Description section."
+                type: "string"
+              after_description:
+                description: "Inserted after the Description section, above the authors."
+                type: "string"
+              before_api:
+                description: "Inserted right before the API section."
+                type: "string"
+              after_api:
+                description: "Inserted at the end of the README."
+                type: "string"
       test_resources:
         description: "A list of test resources that are required to run the tests."
         type: "array"

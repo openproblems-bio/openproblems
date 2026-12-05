@@ -454,9 +454,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("remotes", quietly = TR
   Rscript -e 'options(warn = 2); remotes::install_cran(c("bibtex", "purrr", "stringr"), repos = "https://cran.rstudio.com")'
 
 LABEL org.opencontainers.image.description="Companion container for running component reporting get_task_info"
-LABEL org.opencontainers.image.created="2026-12-05T11:12:59Z"
+LABEL org.opencontainers.image.created="2026-12-05T18:22:37Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="b8223c2edcc67106f44b43e7e3fb68fcc1d5873b"
+LABEL org.opencontainers.image.revision="8b9245e4346cf02c52f97a8997f7b876be50125e"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
