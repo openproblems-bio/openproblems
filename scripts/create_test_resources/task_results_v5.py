@@ -83,12 +83,6 @@ for method, (error, exit_code) in FAILURES.items():
 run(helpers.REPO_ROOT / "scripts" / "sync_resources.sh", cwd=task_dir)
 run("viash", "ns", "build", "--parallel", "--setup", "cachedbuild", cwd=task_dir)
 
-# use the reporting components of this repository instead of its latest build, which can't
-# read runs.yaml yet, so that the report of the benchmark doesn't fail
-[reporting] = (task_dir / "target/dependencies/github/openproblems-bio/openproblems").glob("**/nextflow/reporting")
-shutil.rmtree(reporting)
-shutil.copytree(helpers.REPO_ROOT / "target/nextflow/reporting", reporting)
-
 # run the benchmark
 resources = "resources_test/task_template/cxg_mouse_pancreas_atlas"
 publish_dir = temp_dir / "benchmark"
