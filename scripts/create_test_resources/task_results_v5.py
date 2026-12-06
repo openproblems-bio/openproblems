@@ -6,13 +6,12 @@
 
 The results of a run of the benchmark of task_template on its test resources, with the runs
 of every method and metric in `runs.yaml`, and the output of `reporting/process_task_results`
-on them with `--input_runs`. Two control methods are made to fail, so that the results have a
-failed run (`true_labels`, exit code 3) and a run that is not applicable (`random_labels`,
-exit code 99). The work directories of the runs are left out.
+on them with `--input_runs`, as the benchmark reports them. Two control methods are made to
+fail, so that the results have a failed run (`true_labels`, exit code 3) and a run that is not
+applicable (`random_labels`, exit code 99). The work directories of the runs are left out.
 
-Run from the root of the repository, which needs Docker, Nextflow, Viash, the components
-built with `viash ns build --setup cachedbuild`, and write access to the LaminDB instance in
-`.lamin/current_instance`:
+Run from the root of the repository, which needs Docker, Nextflow, and write access to the
+LaminDB instance in `.lamin/current_instance`:
 
     uv run scripts/create_test_resources/task_results_v5.py
 
@@ -34,15 +33,33 @@ import yaml
 sys.path.insert(0, "common/helper_functions")
 import lamin_helpers as helpers  # noqa: E402
 
-TASK_TEMPLATE = "https://github.com/openproblems-bio/task_template"
-# openproblems-bio/task_template#24, which writes runs.yaml
-TASK_TEMPLATE_COMMIT = "1a0b14ff9f175fd9d15ab484e16be1985434faa7"
-# the control methods that are made to fail, with the error they print and their exit code
-FAILURES = {
-  "true_labels": ("Error: simulated failure", 3),
-  "random_labels": ("Method not applicable", 99),
+# the test resources of task_template, in its _viash.yaml
+TEST_RESOURCES = "lamin://openproblems-bio/openproblems-staging/artifact"
+# the control methods that are made to fail, with their exit code
+FAILURES = {"true_labels": 3, "random_labels": 99}
+RUN_CONFIG = """\
+// read the lamin:// uris of the inputs, without tracking the run, since no instance is set
+plugins {
+  id 'nf-lamin@1.0.1'
 }
+process {
+  // carry on when a run fails, like a benchmark run on the cluster does after its retries
+  errorStrategy = 'ignore'
+  // make the control methods fail: nextflow puts the shell of a task in its command as it is,
+  // so the task runs this command in the container of the method instead of its script
+  withName: 'true_labels_process' {
+    shell = ['bash', '-c', "'echo \\"Error: simulated failure\\" >&2; exit 3'"]
+  }
+  withName: 'random_labels_process' {
+    shell = ['bash', '-c', "'echo \\"Method not applicable\\" >&2; exit 99'"]
+  }
+}
+"""
 RAW_FILES = ["runs.yaml", "score_uns.yaml", "task_info.yaml", "dataset_uns.yaml", "method_configs.yaml", "metric_configs.yaml"]
+PROCESSED_FILES = [
+  "results.json", "task_info.json", "dataset_info.json", "method_info.json", "metric_info.json",
+  "quality_control.json", "task_results.json",
+]
 
 
 def run(*cmd, cwd):
@@ -62,85 +79,50 @@ helpers.track("scripts/create_test_resources/task_results_v5.py")
 
 temp_dir = Path(tempfile.mkdtemp())
 output_dir = temp_dir / "task_results_v5"
-raw_dir = output_dir / "raw"
-raw_dir.mkdir(parents=True)
+(output_dir / "raw").mkdir(parents=True)
+(output_dir / "processed").mkdir()
 
-# check out task_template
-task_dir = temp_dir / "task_template"
-run("git", "clone", "--quiet", TASK_TEMPLATE, task_dir, cwd=temp_dir)
-run("git", "fetch", "--quiet", "origin", TASK_TEMPLATE_COMMIT, cwd=task_dir)
-run("git", "checkout", "--quiet", TASK_TEMPLATE_COMMIT, cwd=task_dir)
-run("git", "submodule", "update", "--quiet", "--init", cwd=task_dir)
+run_config = temp_dir / "run.config"
+run_config.write_text(RUN_CONFIG)
 
-# make the control methods fail
-for method, (error, exit_code) in FAILURES.items():
-  script = task_dir / "src" / "control_methods" / method / "script.py"
-  code = script.read_text()
-  assert code.count("## VIASH END\n") == 1
-  failure = f"## VIASH END\n\nimport sys\nprint({error!r}, file=sys.stderr)\nsys.exit({exit_code})\n"
-  script.write_text(code.replace("## VIASH END\n", failure))
+# pull the images of the failing methods first, or the log of the pull ends up in their errors
+for method in FAILURES:
+  run("docker", "pull", "--quiet", f"ghcr.io/openproblems-bio/task_template/control_methods/{method}:build_main", cwd=temp_dir)
 
-# download its test resources and build its components
-run(helpers.REPO_ROOT / "scripts" / "sync_resources.sh", cwd=task_dir)
-run("viash", "ns", "build", "--parallel", "--setup", "cachedbuild", cwd=task_dir)
-
-# use the reporting components of this repository instead of its latest build, which can't
-# read runs.yaml yet, so that the report of the benchmark doesn't fail
-[reporting] = (task_dir / "target/dependencies/github/openproblems-bio/openproblems").glob("**/nextflow/reporting")
-shutil.rmtree(reporting)
-shutil.copytree(helpers.REPO_ROOT / "target/nextflow/reporting", reporting)
-
-# run the benchmark
-resources = "resources_test/task_template/cxg_mouse_pancreas_atlas"
+# run the benchmark of the latest build of task_template
 publish_dir = temp_dir / "benchmark"
-# carry on when a run fails, like a benchmark run on the cluster does after its retries
-ignore_errors = temp_dir / "ignore_errors.config"
-ignore_errors.write_text("process.errorStrategy = 'ignore'\n")
 run(
-  "nextflow", "run", ".",
+  "nextflow", "run", "openproblems-bio/task_template",
+  "-revision", "build/main",
+  "-latest",
   "-main-script", "target/nextflow/workflows/run_benchmark/main.nf",
   "-profile", "docker",
   "-with-trace", publish_dir / "trace.txt",
-  "-c", "common/nextflow_helpers/labels_ci.config",
-  "-c", ignore_errors,
+  "-c", helpers.REPO_ROOT / "common/nextflow_helpers/labels_ci.config",
+  "-c", run_config,
   "--id", "cxg_mouse_pancreas_atlas",
-  "--input_train", f"{resources}/train.anndata.zarr",
-  "--input_test", f"{resources}/test.anndata.zarr",
-  "--input_solution", f"{resources}/solution.anndata.zarr",
+  "--input_train", f"{TEST_RESOURCES}/NsJwuDTbqnyGJPMk0002",
+  "--input_test", f"{TEST_RESOURCES}/8UY6t4fSkjaJSg2C0002",
+  "--input_solution", f"{TEST_RESOURCES}/0z9bLjAKN6phOpHy0002",
   "--output_state", "state.yaml",
   "--publish_dir", publish_dir,
-  cwd=task_dir,
+  cwd=temp_dir,
 )
 
+# the results of the benchmark, and their report without the html, which is large
 for file in RAW_FILES:
-  shutil.copy(publish_dir / "results" / file, raw_dir / file)
-runs = [drop_work_dirs(record) for record in yaml.safe_load((raw_dir / "runs.yaml").read_text())]
-(raw_dir / "runs.yaml").write_text(yaml.safe_dump(runs, sort_keys=False))
+  shutil.copy(publish_dir / "results" / file, output_dir / "raw" / file)
+for file in PROCESSED_FILES:
+  shutil.copy(publish_dir / "report" / file, output_dir / "processed" / file)
+
+runs_file = output_dir / "raw" / "runs.yaml"
+runs = [drop_work_dirs(record) for record in yaml.safe_load(runs_file.read_text())]
+runs_file.write_text(yaml.safe_dump(runs, sort_keys=False))
 
 # check that the failures are in the runs
 exit_codes = {record["method_id"]: record.get("exit_code") for record in runs if record["step"] == "method"}
-for method, (_, exit_code) in FAILURES.items():
+for method, exit_code in FAILURES.items():
   assert exit_codes.get(method) == exit_code, f"Expected {method} to exit with {exit_code}, got {exit_codes.get(method)}"
-
-# process the results with the reporting components of this repository
-work_dir = temp_dir / "process"
-work_dir.mkdir()
-run(
-  "nextflow", "run", helpers.REPO_ROOT / "target/nextflow/reporting/process_task_results/main.nf",
-  "-profile", "docker",
-  "--input_task_info", raw_dir / "task_info.yaml",
-  "--input_dataset_info", raw_dir / "dataset_uns.yaml",
-  "--input_method_configs", raw_dir / "method_configs.yaml",
-  "--input_metric_configs", raw_dir / "metric_configs.yaml",
-  "--input_runs", raw_dir / "runs.yaml",
-  "--output_state", "state.yaml",
-  "--publish_dir", output_dir / "processed",
-  cwd=work_dir,
-)
-
-# no component reads the state or the report, which is large
-(output_dir / "processed" / "state.yaml").unlink()
-(output_dir / "processed" / "report.html").unlink()
 
 artifact = helpers.save_artifact(
   output_dir,

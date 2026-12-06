@@ -460,9 +460,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("remotes", quietly = TR
   Rscript -e 'options(warn = 2); remotes::install_cran(c("commonmark", "dplyr", "funkyheatmap", "ggplot2", "here", "htmltools", "jsonlite", "knitr", "patchwork", "purrr", "quarto", "rcrossref", "reactable", "scales", "stringr", "tibble", "tidyr", "xfun"), repos = "https://cran.rstudio.com")'
 
 LABEL org.opencontainers.image.description="Companion container for running component reporting render_report"
-LABEL org.opencontainers.image.created="2026-12-05T19:53:19Z"
+LABEL org.opencontainers.image.created="2026-12-06T08:14:54Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="ca342947b90c8999e0c69df83138a8b18e67c2a0"
+LABEL org.opencontainers.image.revision="15d4854a25d924da8e7345f2b1e1e2790d16cf0f"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

@@ -3304,9 +3304,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/reporting/combine_output",
     "viash_version" : "0.9.7",
-    "git_commit" : "ca342947b90c8999e0c69df83138a8b18e67c2a0",
+    "git_commit" : "15d4854a25d924da8e7345f2b1e1e2790d16cf0f",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1448-gca342947"
+    "git_tag" : "v1.0.0-1449-g15d4854a"
   },
   "package_config" : {
     "name" : "openproblems",
