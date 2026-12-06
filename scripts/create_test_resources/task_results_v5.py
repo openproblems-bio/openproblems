@@ -35,8 +35,8 @@ sys.path.insert(0, "common/helper_functions")
 import lamin_helpers as helpers  # noqa: E402
 
 TASK_TEMPLATE = "https://github.com/openproblems-bio/task_template"
-# openproblems-bio/task_template#24, which writes runs.yaml
-TASK_TEMPLATE_COMMIT = "1a0b14ff9f175fd9d15ab484e16be1985434faa7"
+# the first commit that writes runs.yaml, openproblems-bio/task_template#24
+TASK_TEMPLATE_COMMIT = "044390a12a58c684462a9e0c94487402b221b9fe"
 # the control methods that are made to fail, with the error they print and their exit code
 FAILURES = {
   "true_labels": ("Error: simulated failure", 3),
@@ -68,7 +68,6 @@ raw_dir.mkdir(parents=True)
 # check out task_template
 task_dir = temp_dir / "task_template"
 run("git", "clone", "--quiet", TASK_TEMPLATE, task_dir, cwd=temp_dir)
-run("git", "fetch", "--quiet", "origin", TASK_TEMPLATE_COMMIT, cwd=task_dir)
 run("git", "checkout", "--quiet", TASK_TEMPLATE_COMMIT, cwd=task_dir)
 run("git", "submodule", "update", "--quiet", "--init", cwd=task_dir)
 
