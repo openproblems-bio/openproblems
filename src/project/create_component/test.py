@@ -1,5 +1,6 @@
 import subprocess
 from os import path
+from pathlib import Path
 import yaml
 
 ## VIASH START
@@ -46,6 +47,17 @@ with open(conf_f) as f:
     conf_data = yaml.safe_load(f)
 
 assert conf_data['name'] == 'test_method', "Name should be equal to 'test_method'"
+
+# A second invocation must preserve edits to both generated files.
+files = [Path(conf_f), Path(script_f)]
+edited_contents = [file.read_text() + "\n# Manual edit\n" for file in files]
+for file, contents in zip(files, edited_contents):
+    file.write_text(contents)
+
+repeat = subprocess.run(cmd, cwd=task_template, capture_output=True, text=True)
+assert repeat.returncode != 0, 'Repeated command unexpectedly succeeded'
+assert 'already exists' in repeat.stderr, repeat.stderr
+assert [file.read_text() for file in files] == edited_contents
 
 print('All checks succeeded!', flush=True)
 
