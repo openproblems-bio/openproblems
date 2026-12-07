@@ -297,6 +297,48 @@ check_metric_scaling <- function(
     0
   }
 
+  # The top of the scale is control_max when the metric is maximised, and
+  # control_min when it is minimised, because scaled_value is flipped below.
+  # Report which control sits at that bound, and whether any non-control
+  # method reaches past it. A negative control at the bound means scaled
+  # values are not interpretable in the intended direction, and none of the
+  # checks above detect it, because in that case nothing falls outside the
+  # range at all.
+  ceiling_detail <- metric_results |>
+    dplyr::inner_join(
+      control_range |>
+        dplyr::mutate(
+          bound_value = if (isTRUE(maximize)) control_max else control_min
+        ) |>
+        dplyr::select(dataset_name, bound_value),
+      by = "dataset_name"
+    ) |>
+    dplyr::mutate(
+      is_control = method_name %in% control_methods,
+      at_bound = metric_value == bound_value,
+      beats_bound = if (isTRUE(maximize)) {
+        metric_value > bound_value
+      } else {
+        metric_value < bound_value
+      }
+    ) |>
+    dplyr::group_by(dataset_name) |>
+    dplyr::summarise(
+      bound_value = dplyr::first(bound_value),
+      bound_method = paste(
+        sort(unique(method_name[is_control & at_bound])),
+        collapse = ", "
+      ),
+      n_better = sum(!is_control & beats_bound, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+  pct_ceiling_unbeaten <- if (nrow(ceiling_detail) == 0) {
+    0
+  } else {
+    mean(ceiling_detail$n_better == 0)
+  }
+
   metric_checks <- list(
     create_qc_entry(
       category = "Scaling",
@@ -365,6 +407,40 @@ check_metric_scaling <- function(
         "  Percentage outside range: ",
         round(best_pct_outside * 100, 0),
         "%\n"
+      )
+    ),
+    create_qc_entry(
+      category = "Scaling",
+      label = paste0("Metric '", metric, "' scale ceiling set by a control"),
+      value = pct_ceiling_unbeaten,
+      severity_value = 0,
+      condition = "informational",
+      message = paste0(
+        "Which control method defines the top of the scale, and whether any\n",
+        "non-control method reaches past it. Reported for inspection only.\n",
+        "  Task: ",
+        task_name,
+        "\n",
+        "  Metric: ",
+        metric,
+        "\n",
+        "  Datasets where no method beats the ceiling control: ",
+        sum(ceiling_detail$n_better == 0),
+        " of ",
+        nrow(ceiling_detail),
+        "\n",
+        paste0(
+          "  ",
+          ceiling_detail$dataset_name,
+          ": ceiling ",
+          signif(ceiling_detail$bound_value, 4),
+          " set by '",
+          ceiling_detail$bound_method,
+          "', methods beating it: ",
+          ceiling_detail$n_better,
+          "\n",
+          collapse = ""
+        )
       )
     )
   )
