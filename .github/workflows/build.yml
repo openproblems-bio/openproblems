@@ -16,6 +16,6 @@ on:
 
 jobs:
   build:
-    uses: viash-io/viash-actions/.github/workflows/build.yaml@v6
+    uses: viash-io/viash-actions/.github/workflows/build.yaml@v7
     with:
       version: ${{ github.event.inputs.version }}
