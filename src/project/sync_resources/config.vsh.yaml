@@ -24,10 +24,10 @@ argument_groups:
     arguments:
       - name: "--quiet"
         type: boolean_true
-        description: "Displays the operations that would be performed using the specified command without actually running them."
+        description: "Does not display the operations performed from the specified command."
       - name: "--dryrun"
         type: boolean_true
-        description: "Does not display the operations performed from the specified command."
+        description: "Displays the operations that would be performed using the specified command without actually running them."
       - name: "--delete"
         type: boolean_true
         description: "Files that exist in the destination but not in the source are deleted during sync."
