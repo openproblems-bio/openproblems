@@ -55,6 +55,8 @@ engines:
     test_setup:
       - type: apt
         packages: git
+      - type: python
+        packages: pytest
       - type: docker
         run: |
           git clone https://github.com/openproblems-bio/task_template.git /opt/task_template

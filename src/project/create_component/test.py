@@ -1,51 +1,72 @@
+import sys
+import shutil
 import subprocess
-from os import path
+from pathlib import Path
+import pytest
 import yaml
 
 ## VIASH START
 meta = {
-    'executable': 'foo'
+  'executable': 'target/executable/project/create_component/create_component'
 }
 ## VIASH END
 
-task_template = "/opt/task_template"
-output_path = f"{task_template}/src/methods/test_method"
+task_template = Path("/opt/task_template")
 
-assert path.exists(task_template), "Task template does not exist"
 
-cmd = [
-    meta['executable'],
+@pytest.fixture
+def project(tmp_path):
+  """A fresh copy of the task template."""
+  assert task_template.exists(), "Task template does not exist"
+  path = tmp_path / "task_template"
+  shutil.copytree(task_template, path, ignore=shutil.ignore_patterns(".git"))
+  return path
+
+
+def run(args, cwd):
+  out = subprocess.run(
+    [meta['executable']] + args,
+    cwd=cwd,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT,
+    text=True
+  )
+  print(out.stdout, flush=True)
+  return out
+
+
+def read_yaml(path):
+  with open(path) as f:
+    return yaml.safe_load(f)
+
+
+def test_python_method(project):
+  out = run([
     '--type', 'method',
     '--name', 'test_method',
     '--language', 'python',
     '--api_file', 'src/api/comp_method.yaml',
     '--output', 'src/methods/test_method'
-]
+  ], cwd=project)
+  assert out.returncode == 0
 
-print('>> Running the script as test', flush=True)
-out = subprocess.run(cmd, stderr=subprocess.STDOUT, cwd=task_template)
+  output_path = project / "src/methods/test_method"
+  config = read_yaml(output_path / "config.vsh.yaml")
+  assert config['name'] == 'test_method'
+  assert (output_path / "script.py").exists(), "Script file does not exist"
 
-if out.stdout:
-    print(out.stdout)
 
-if out.returncode:
-    print(f"script: '{cmd}' exited with an error.")
-    exit(out.returncode)
+@pytest.mark.parametrize("name", ["myMetric-Bad!", "my_metric!", "Metric", "1metric"])
+def test_invalid_name(project, name):
+  out = run([
+    '--type', 'metric',
+    '--name', name,
+    '--api_file', 'src/api/comp_metric.yaml',
+    '--output', 'src/metrics/new_metric'
+  ], cwd=project)
+  assert out.returncode != 0, f"Name '{name}' should be rejected"
+  assert not (project / "src/metrics/new_metric").exists()
 
-print('>> Checking whether output files exist', flush=True)
-assert path.exists(output_path), "Output dir does not exist"
 
-conf_f = path.join(output_path, 'config.vsh.yaml')
-assert path.exists(conf_f), "Config file does not exist"
-
-script_f = path.join(output_path, "script.py")
-assert path.exists(script_f), "Script file does not exist"
-
-print('>> Checking file contents', flush=True)
-with open(conf_f) as f:
-    conf_data = yaml.safe_load(f)
-
-assert conf_data['name'] == 'test_method', "Name should be equal to 'test_method'"
-
-print('All checks succeeded!', flush=True)
-
+if __name__ == "__main__":
+  sys.exit(pytest.main([__file__]))
