@@ -60,6 +60,8 @@
 
 - Add `--input_runs` to `get_results` and `process_task_results`: the runs a benchmark attempted, as recorded by its workflow, with their exit codes, resources and scores. If given, the results are made from this file alone, without the scores file or the trace (PR #949).
 
+- Update the run scripts of `process_task_results` and `process_dataset_metadata` to the current workflow arguments and paths, and fix the description of `--timestamp` (PR #963).
+
 ## Bug fixes
 
 - Fix scaled scores in `generate_qc`, which gave every method the scaled score of the first row of a metric because `maximize` is a single value (PR #961).
