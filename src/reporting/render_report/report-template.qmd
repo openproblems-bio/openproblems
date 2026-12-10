@@ -608,7 +608,13 @@ scores <- purrr::map_dfr(task_results$results, function(.result) {
     return(NULL)
   }
 
-  if (all(unlist(purrr::map(.result$metric_components, "succeeded")) == FALSE)) {
+  # Results without metric components (e.g. when they couldn't be matched to the
+  # metric processes) can still have scores, so only drop results whose metric
+  # components all failed
+  components_succeeded <- unlist(
+    purrr::map(.result$metric_components, "succeeded")
+  )
+  if (length(components_succeeded) > 0 && !any(components_succeeded)) {
     return(NULL)
   }
 
