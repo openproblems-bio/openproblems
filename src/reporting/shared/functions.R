@@ -58,6 +58,22 @@ get_references_list <- function(reference, bibliography) {
     )
   }
 
+  # If there are several references (e.g. a dataset_reference with multiple
+  # values), resolve each of them
+  if (length(reference) > 1) {
+    references <- purrr::map(
+      reference,
+      get_references_list,
+      bibliography = bibliography
+    )
+    return(
+      list(
+        doi = as.character(unlist(purrr::map(references, "doi"))),
+        bibtex = as.character(unlist(purrr::map(references, "bibtex")))
+      )
+    )
+  }
+
   # If not a list, check if it is a DOI or BibTeX entry
   if (startsWith(reference, "@")) {
     return(list(doi = character(0), bibtex = reference))
