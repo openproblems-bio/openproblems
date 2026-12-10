@@ -778,7 +778,7 @@ controls_datasets <- purrr::map(
 
     create_qc_entry(
       category = "Raw results",
-      label = paste0("Dataset `", dataset_name, "' number of control methods"),
+      label = paste0("Dataset '", dataset_name, "' number of control methods"),
       value = n_controls,
       severity_value = ifelse(n_controls != length(control_methods), 3, 0),
       condition = "n_controls != length(control_methods)",
