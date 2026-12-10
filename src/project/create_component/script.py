@@ -14,7 +14,7 @@ par = {
   "name": "new_comp",
   "output": "src/methods/new_comp",
   "api_file": "src/api/comp_method.yaml",
-  "viash_yaml": "_viash.yaml"
+  "force": False
 }
 ## VIASH END
 
@@ -448,24 +448,26 @@ def main(par):
       |  Reason: Could not find component type at `.info.type`.'
       |  Please fix the formatting of the API file."""))
 
-  ####### CREATE OUTPUT DIR #######
-  print("Create output dir", flush=True)
+  ####### CHECK OUTPUT DIR #######
+  print("Check output dir", flush=True)
   out_dir = Path(par["output"])
-  out_dir.mkdir(exist_ok=True)
+  config_file = out_dir / "config.vsh.yaml"
+  script_file = out_dir / script_path
+  existing_files = [f"'{file}'" for file in [config_file, script_file] if file.exists()]
+  if existing_files and not par["force"]:
+    sys.exit(strip_margin(f"""\
+      |Error: The component already exists.
+      |  Reason: Found {' and '.join(existing_files)}.
+      |  Use --force to overwrite the existing files."""))
 
   ####### CREATE CONFIG #######
   print("Create config", flush=True)
-  config_file = out_dir / "config.vsh.yaml"
 
   # get config template
   config_str = create_config(par, comp_type, pretty_name, script_path)
 
-  with open(config_file, "w") as f:
-    f.write(config_str)
-
   ####### CREATE SCRIPT #######
   print("Create script", flush=True)
-  script_file = out_dir / script_path
 
   # set reasonable values
   set_par_values(api)
@@ -475,8 +477,14 @@ def main(par):
 
   if par["language"] == "r":
     script_out = create_r_script(par, api, comp_type)
-  
-  # write script
+
+  ####### WRITE FILES #######
+  print("Write files", flush=True)
+  out_dir.mkdir(parents=True, exist_ok=True)
+
+  with open(config_file, "w") as f:
+    f.write(config_str)
+
   with open(script_file, "w") as f:
     f.write(script_out)
 

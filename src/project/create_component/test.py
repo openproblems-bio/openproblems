@@ -77,6 +77,29 @@ def test_config_per_type(project, comp_type):
     assert 'info' not in config
 
 
+def test_existing_component(project):
+  args = [
+    '--type', 'method',
+    '--name', 'logistic_regression',
+    '--api_file', 'src/api/comp_method.yaml',
+    '--output', 'src/methods/logistic_regression'
+  ]
+  output_path = project / "src/methods/logistic_regression"
+  config_before = (output_path / "config.vsh.yaml").read_text()
+  script_before = (output_path / "script.py").read_text()
+
+  out = run(args, cwd=project)
+  assert out.returncode != 0, "An existing component should not be overwritten"
+  assert "--force" in out.stdout
+  assert (output_path / "config.vsh.yaml").read_text() == config_before
+  assert (output_path / "script.py").read_text() == script_before
+
+  out = run(args + ['--force'], cwd=project)
+  assert out.returncode == 0
+  assert (output_path / "config.vsh.yaml").read_text() != config_before
+  assert (output_path / "script.py").read_text() != script_before
+
+
 @pytest.mark.parametrize("name", ["myMetric-Bad!", "my_metric!", "Metric", "1metric"])
 def test_invalid_name(project, name):
   out = run([

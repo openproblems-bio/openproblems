@@ -36,6 +36,9 @@ argument_groups:
         name: --name
         example: new_comp
         description: Name of the new method, formatted in snake case.
+      - type: boolean_true
+        name: --force
+        description: Overwrite the files of the component if it already exists.
   - name: Outputs
     arguments:
       - type: file
