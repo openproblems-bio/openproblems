@@ -680,7 +680,9 @@ complete_scores <- tidyr::expand_grid(
 #| label: normalization-plots
 #| results: hide
 #| eval: !expr has_controls
-fig_height <- max(c(length(metric_names), 10))
+# The plots show every method in an overall panel and in a panel per dataset
+n_dataset_rows <- ggplot2::wrap_dims(length(dataset_names))[1]
+fig_height <- max(2 + 0.15 * length(method_names) * (1 + n_dataset_rows), 10)
 
 src_list <- purrr::map(metric_names, function(.metric) {
   metric_label <- metric_details$metric_label[metric_details$metric == .metric]
