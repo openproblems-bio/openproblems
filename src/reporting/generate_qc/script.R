@@ -276,6 +276,45 @@ check_metric_scaling <- function(
       )
     )
 
+  # Datasets without control scores, or with controls that have the same score,
+  # can't be scaled. Report them and leave them out of the other scaling checks,
+  # otherwise their missing values hide the scaled scores of the other datasets.
+  metric_datasets <- unique(scaled_metrics$dataset_name)
+  unscaled_datasets <- unique(
+    scaled_metrics$dataset_name[!is.finite(scaled_metrics$scaled_value)]
+  )
+  pct_unscaled <- length(unscaled_datasets) / length(metric_datasets)
+  unscaled_check <- create_qc_entry(
+    category = "Scaling",
+    label = paste0("Metric '", metric, "' % datasets without control range"),
+    value = pct_unscaled,
+    severity_value = pct_unscaled / 0.1,
+    condition = "pct_unscaled <= 0.1",
+    message = paste0(
+      "Scores can only be scaled on datasets where the control methods have ",
+      "different scores\n",
+      "  Task: ",
+      task_name,
+      "\n",
+      "  Metric: ",
+      metric,
+      "\n",
+      "  Datasets without control range: ",
+      paste(unscaled_datasets, collapse = ", "),
+      "\n",
+      "  Percentage of datasets: ",
+      round(pct_unscaled * 100, 0),
+      "%\n"
+    )
+  )
+
+  scaled_metrics <- scaled_metrics |>
+    dplyr::filter(is.finite(scaled_value))
+
+  if (nrow(scaled_metrics) == 0) {
+    return(list(unscaled_check))
+  }
+
   pct_outside <- sum(scaled_metrics$outside) / nrow(scaled_metrics)
   worst_score <- min(scaled_metrics$scaled_value)
   worst_pct_outside <- if (!is.na(worst_score) && worst_score < 0) {
@@ -291,6 +330,7 @@ check_metric_scaling <- function(
   }
 
   metric_checks <- list(
+    unscaled_check,
     create_qc_entry(
       category = "Scaling",
       label = paste0("Metric '", metric, "' % outside range"),
