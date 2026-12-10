@@ -41,6 +41,27 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - path: /resources_test/openproblems/task_results_v4
     dest: resources_test/openproblems/task_results_v4
+  # tests on modified task results
+  - path: report_helpers.py
+  # control methods with a parameter set
+  - type: python_script
+    path: test_control_paramsets.py
+  # results with scores but without metric components
+  - type: python_script
+    path: test_missing_components.py
+  # without access to CrossRef
+  - type: python_script
+    path: test_offline.py
+  # metric components that failed on every run
+  - type: python_script
+    path: test_no_scores.py
+  # a task without authors
+  - type: python_script
+    path: test_no_authors.py
+  # summaries of resources with missing values
+  - type: r_script
+    path: test_summarise_resource.R
+  - path: report-functions.R
 
 engines:
   - type: docker

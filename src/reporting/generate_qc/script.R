@@ -146,18 +146,9 @@ check_missing_results <- function(
   results_long,
   name,
   type,
-  n_datasets,
-  n_methods,
-  n_metrics,
+  n_expected,
   task_name
 ) {
-  n_expected <- switch(
-    type,
-    "dataset" = n_methods * n_metrics,
-    "method" = n_datasets * n_metrics,
-    "metric" = n_datasets * n_methods
-  )
-
   name_col <- paste0(type, "_name")
   n_results <- results_long |>
     dplyr::filter(!!rlang::sym(name_col) == name) |>
@@ -285,6 +276,45 @@ check_metric_scaling <- function(
       )
     )
 
+  # Datasets without control scores, or with controls that have the same score,
+  # can't be scaled. Report them and leave them out of the other scaling checks,
+  # otherwise their missing values hide the scaled scores of the other datasets.
+  metric_datasets <- unique(scaled_metrics$dataset_name)
+  unscaled_datasets <- unique(
+    scaled_metrics$dataset_name[!is.finite(scaled_metrics$scaled_value)]
+  )
+  pct_unscaled <- length(unscaled_datasets) / length(metric_datasets)
+  unscaled_check <- create_qc_entry(
+    category = "Scaling",
+    label = paste0("Metric '", metric, "' % datasets without control range"),
+    value = pct_unscaled,
+    severity_value = pct_unscaled / 0.1,
+    condition = "pct_unscaled <= 0.1",
+    message = paste0(
+      "Scores can only be scaled on datasets where the control methods have ",
+      "different scores\n",
+      "  Task: ",
+      task_name,
+      "\n",
+      "  Metric: ",
+      metric,
+      "\n",
+      "  Datasets without control range: ",
+      paste(unscaled_datasets, collapse = ", "),
+      "\n",
+      "  Percentage of datasets: ",
+      round(pct_unscaled * 100, 0),
+      "%\n"
+    )
+  )
+
+  scaled_metrics <- scaled_metrics |>
+    dplyr::filter(is.finite(scaled_value))
+
+  if (nrow(scaled_metrics) == 0) {
+    return(list(unscaled_check))
+  }
+
   pct_outside <- sum(scaled_metrics$outside) / nrow(scaled_metrics)
   worst_score <- min(scaled_metrics$scaled_value)
   worst_pct_outside <- if (!is.na(worst_score) && worst_score < 0) {
@@ -300,6 +330,7 @@ check_metric_scaling <- function(
   }
 
   metric_checks <- list(
+    unscaled_check,
     create_qc_entry(
       category = "Scaling",
       label = paste0("Metric '", metric, "' % outside range"),
@@ -401,7 +432,7 @@ check_method_metric_scaling <- function(
     0
   }
   best_score <- max(method_scaled_metrics$scaled_value)
-  best_pct_outside <- if (!is.na(worst_score) && best_score > 1) {
+  best_pct_outside <- if (!is.na(best_score) && best_score > 1) {
     max(method_scaled_metrics$pct_outside[
       method_scaled_metrics$scaled_value > 1
     ])
@@ -492,6 +523,18 @@ metric_info <- jsonlite::read_json(par$input_metric_info)
 
 cat("Reading results from '", par$input_results, "'...\n", sep = "")
 results <- jsonlite::read_json(par$input_results, simplifyVector = TRUE)
+if (length(results) == 0) {
+  # Without results every check below reports them as missing
+  results <- dplyr::tibble(
+    dataset_name = character(0),
+    method_name = character(0),
+    paramset_name = character(0),
+    succeeded = logical(0),
+    metric_names = vctrs::list_of(.ptype = character(0)),
+    metric_values = vctrs::list_of(.ptype = numeric(0)),
+    metric_components = list()
+  )
+}
 
 cat("\n>>> Checking expected info fields...\n")
 
@@ -549,8 +592,18 @@ info_metrics <- check_info_fields(
 
 cat("\n>>> Checking missing results...\n")
 results_long <- results |>
-  dplyr::select(dataset_name, method_name, metric_names, metric_values) |>
-  tidyr::unnest_longer(c("metric_names", "metric_values")) |>
+  dplyr::select(
+    dataset_name,
+    method_name,
+    paramset_name,
+    metric_names,
+    metric_values
+  ) |>
+  # The prototypes keep the columns when no result has any metric values
+  tidyr::unnest_longer(
+    c("metric_names", "metric_values"),
+    ptype = list(metric_names = character(0), metric_values = numeric(0))
+  ) |>
   dplyr::rename(
     metric_name = metric_names,
     metric_value = metric_values
@@ -565,7 +618,19 @@ n_datasets <- length(dataset_names)
 n_methods <- length(method_names)
 n_metrics <- length(metric_names)
 
-n_results_expected <- n_datasets * n_methods * n_metrics
+# Every parameter set of a method is expected to have results for every dataset
+# and metric. Methods without parameter sets, or without results, count as one.
+method_paramsets <- results |>
+  dplyr::distinct(method_name, paramset_name) |>
+  dplyr::count(method_name, name = "n_paramsets")
+n_paramsets <- method_paramsets$n_paramsets[
+  match(method_names, method_paramsets$method_name)
+]
+n_paramsets[is.na(n_paramsets)] <- 1L
+names(n_paramsets) <- method_names
+n_method_paramsets <- sum(n_paramsets)
+
+n_results_expected <- n_datasets * n_method_paramsets * n_metrics
 n_results <- nrow(results_long)
 pct_results_missing <- 1 - (n_results / n_results_expected)
 
@@ -575,9 +640,9 @@ results_task <- list(
     label = "Task number of results",
     value = n_results,
     severity_value = pct_results_missing / 0.1,
-    condition = "length(dataset_info) * length(results) == length(method_info) * length(metric_info)",
+    condition = "n_results == n_datasets * n_method_paramsets * n_metrics",
     message = paste0(
-      "Number of results should be equal to #datasets × #methods × #metrics \n",
+      "Number of results should be equal to #datasets × #method parameter sets × #metrics\n",
       "  Task: ",
       task_name,
       "\n",
@@ -589,6 +654,9 @@ results_task <- list(
       "\n",
       "  Number of methods: ",
       n_methods,
+      "\n",
+      "  Number of method parameter sets: ",
+      n_method_paramsets,
       "\n",
       "  Number of metrics: ",
       n_metrics,
@@ -605,9 +673,7 @@ results_datasets <- purrr::map(dataset_names, function(.dataset) {
     results_long,
     .dataset,
     "dataset",
-    n_datasets,
-    n_methods,
-    n_metrics,
+    n_method_paramsets * n_metrics,
     task_name
   )
 })
@@ -616,9 +682,7 @@ results_methods <- purrr::map(method_names, function(.method) {
     results_long,
     .method,
     "method",
-    n_datasets,
-    n_methods,
-    n_metrics,
+    n_datasets * n_paramsets[[.method]] * n_metrics,
     task_name
   )
 })
@@ -627,9 +691,7 @@ results_metrics <- purrr::map(metric_names, function(.metric) {
     results_long,
     .metric,
     "metric",
-    n_datasets,
-    n_methods,
-    n_metrics,
+    n_datasets * n_method_paramsets,
     task_name
   )
 })
@@ -638,6 +700,11 @@ cat("\n>>> Checking failed processes\n")
 metric_component_results <- results |>
   dplyr::select(dataset_name, method_name, metric_components) |>
   tidyr::unnest(metric_components) |>
+  # Keep the columns when no result has any metric components
+  dplyr::bind_rows(
+    dplyr::tibble(component_name = character(0), succeeded = logical(0))
+  ) |>
+  dplyr::select(dataset_name, method_name, component_name, succeeded) |>
   dplyr::rename(metric_component_name = component_name)
 
 n_processes <- nrow(results) + nrow(metric_component_results)
@@ -711,7 +778,7 @@ controls_datasets <- purrr::map(
 
     create_qc_entry(
       category = "Raw results",
-      label = paste0("Dataset `", dataset_name, "' number of control methods"),
+      label = paste0("Dataset '", dataset_name, "' number of control methods"),
       value = n_controls,
       severity_value = ifelse(n_controls != length(control_methods), 3, 0),
       condition = "n_controls != length(control_methods)",
@@ -746,7 +813,7 @@ metric_controls <- results_long |>
   dplyr::mutate(metric_name = factor(metric_name, levels = metric_names)) |>
   tidyr::complete(metric_name, fill = list(n_controls = 0))
 
-n_expected <- length(dataset_names) * length(control_methods)
+n_expected <- n_datasets * sum(n_paramsets[control_methods])
 controls_metrics <- purrr::map(seq_len(nrow(metric_controls)), function(.idx) {
   metric_name <- metric_controls$metric_name[.idx]
   n_controls <- metric_controls$n_controls[.idx]
@@ -756,9 +823,9 @@ controls_metrics <- purrr::map(seq_len(nrow(metric_controls)), function(.idx) {
     label = paste0("Metric '", metric_name, "' number of control methods"),
     value = n_controls,
     severity_value = ifelse(n_controls != n_expected, 3, 0),
-    condition = "n_controls != length(datasets) * length(control_methods)",
+    condition = "n_controls == n_datasets * n_control_method_paramsets",
     message = paste0(
-      "Number of metric scores for control methods should be equal to #datasets × #control_methods\n",
+      "Number of metric scores for control methods should be equal to #datasets × #control method parameter sets\n",
       "  Task: ",
       task_name,
       "\n",

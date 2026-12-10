@@ -74,9 +74,20 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - path: /resources_test/openproblems/task_results_v4
     dest: resources_test/openproblems/task_results_v4
+  # tests on small synthetic inputs
+  - path: synthetic_inputs.py
   # synthetic results with a maximized and a minimized metric
   - type: python_script
     path: test_metric_direction.py
+  # synthetic results of methods with several parameter sets
+  - type: python_script
+    path: test_paramsets.py
+  # synthetic results without any metric values
+  - type: python_script
+    path: test_missing_scores.py
+  # synthetic results of datasets without control scores
+  - type: python_script
+    path: test_control_range.py
 
 engines:
   - type: docker

@@ -63,7 +63,9 @@ jsonlite::write_json(
   pretty = TRUE,
   null = "null",
   na = "null",
-  auto_unbox = TRUE
+  auto_unbox = TRUE,
+  # write metric values at full precision instead of the default 4 decimals
+  digits = NA
 )
 
 cat("\n>>> Validating output against schema...\n")

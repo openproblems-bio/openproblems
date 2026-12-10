@@ -62,6 +62,14 @@
 
 ## Bug fixes
 
+- Fix wrong results in `get_results` and `combine_output`: durations under a second in the trace were read as minutes, and metric values were rounded to 4 decimals. Only take parameter sets a method is known to have from the process tags in the trace (PR #962).
+
+- Fix `generate_qc` for methods with several parameter sets, which were flagged with a negative % missing, and for datasets without a control range, which turned the scaling checks of a metric into missing values. Don't crash when there are no metric values (PR #962).
+
+- Fix `render_report` for control methods with a parameter set, results without metric components, tasks without control scores or authors, missing resource values and without access to CrossRef (PR #962).
+
+- Fix container image links for CI builds and leave out disabled components in `get_method_info` and `get_metric_info`, resolve datasets with several references in `get_dataset_info`, write extra author info as strings, and fail in `filter_results` when a selection leaves nothing (PR #962).
+
 - Fix scaled scores in `generate_qc`, which gave every method the scaled score of the first row of a metric because `maximize` is a single value (PR #961).
 
 - Split results by `paramset_name` in `get_results` instead of merging all parameter sets of a method, and show each parameter set as a separate method in `render_report` (PR #946).
