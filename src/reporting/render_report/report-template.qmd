@@ -514,17 +514,52 @@ control_method_names <- method_info |>
   purrr::keep(\(.method) .method$type == "control_method") |>
   purrr::map_chr("name")
 
-n_controls <- purrr::map_dfr(task_results$results, function(.result) {
-  data.frame(
+scores <- purrr::map_dfr(task_results$results, function(.result) {
+  if (!.result$succeeded) {
+    return(NULL)
+  }
+
+  # Results without metric components (e.g. when they couldn't be matched to the
+  # metric processes) can still have scores, so only drop results whose metric
+  # components all failed
+  components_succeeded <- unlist(
+    purrr::map(.result$metric_components, "succeeded")
+  )
+  if (length(components_succeeded) > 0 && !any(components_succeeded)) {
+    return(NULL)
+  }
+
+  if (length(.result$metric_values) == 0) {
+    warning(
+      "At least one metric component succeeded but there are no metric values ",
+      "for method '", .result$method_name, "' on dataset '",
+      .result$dataset_name, "'",
+      call. = FALSE
+    )
+    return(NULL)
+  }
+
+  tibble::tibble(
     dataset = .result$dataset_name,
     method = .result$method,
-    succeeded = .result$succeeded
+    metric = unlist(.result$metric_names),
+    value = unlist(.result$metric_values)
   )
 }) |>
-  dplyr::filter(
-    method %in% control_method_names,
-    succeeded
-  ) |>
+  # Keep the columns when there are no scores at all
+  dplyr::bind_rows(
+    tibble::tibble(
+      dataset = character(0),
+      method = character(0),
+      metric = character(0),
+      value = numeric(0)
+    )
+  )
+
+# Scaling needs the scores of at least two control methods on every dataset
+n_controls <- scores |>
+  dplyr::filter(method %in% control_method_names) |>
+  dplyr::distinct(dataset, method) |>
   dplyr::group_by(dataset) |>
   dplyr::count(name = "n_controls") |>
   dplyr::ungroup() |>
@@ -539,7 +574,7 @@ if (isFALSE(has_controls)) {
   cat(
     c(
       "::: {.callout-important}",
-      "There are less than two control methods for some datasets.",
+      "There are less than two control methods with scores for some datasets.",
       "**Scaling cannot be peformed and the results sections will be empty.**",
       "See the quality control section for more information.",
       "",
@@ -555,7 +590,7 @@ if (isFALSE(has_controls)) {
     cat(
     c(
       "::: {.callout-warning}",
-      "Some control method results are missing for some datasets.",
+      "Some control method scores are missing for some datasets.",
       "This may affect scaling and results.",
       "See the normalization plots and the quality control section for more information.",
       "",
@@ -602,39 +637,6 @@ metric_details <- purrr::map_dfr(metric_info, function(.metric) {
 metric_reverse <- metric_details |>
   dplyr::filter(metric_maximize == FALSE) |>
   dplyr::pull(metric)
-
-scores <- purrr::map_dfr(task_results$results, function(.result) {
-  if (!.result$succeeded) {
-    return(NULL)
-  }
-
-  # Results without metric components (e.g. when they couldn't be matched to the
-  # metric processes) can still have scores, so only drop results whose metric
-  # components all failed
-  components_succeeded <- unlist(
-    purrr::map(.result$metric_components, "succeeded")
-  )
-  if (length(components_succeeded) > 0 && !any(components_succeeded)) {
-    return(NULL)
-  }
-
-  if (length(.result$metric_values) == 0) {
-    warning(
-      "At least one metric component succeeded but there are no metric values ",
-      "for method '", .result$method_name, "' on dataset '",
-      .result$dataset_name, "'",
-      call. = FALSE
-    )
-    return(NULL)
-  }
-
-  tibble::tibble(
-    dataset = .result$dataset_name,
-    method = .result$method,
-    metric = unlist(.result$metric_names),
-    value = unlist(.result$metric_values)
-  )
-})
 
 control_ranges <- scores |>
   dplyr::left_join(method_details, by = "method") |>
