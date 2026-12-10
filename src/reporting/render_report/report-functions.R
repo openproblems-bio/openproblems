@@ -4,8 +4,13 @@
 #'
 #' @param authors Authors list from results JSON
 #'
-#' @returns A `reactable` table containing the authors
+#' @returns A `reactable` table containing the authors, or a note if there are
+#'   no authors
 get_authors_table <- function(authors) {
+  if (length(authors) == 0) {
+    return(htmltools::p("No authors listed."))
+  }
+
   authors_data <- purrr::map_dfr(authors, function(.author) {
     other_info <- purrr::map_chr(names(.author$info), \(.info) {
       paste(.info, toString(.author$info[[.info]]), sep = ": ")

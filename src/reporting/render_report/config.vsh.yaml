@@ -55,6 +55,9 @@ test_resources:
   # metric components that failed on every run
   - type: python_script
     path: test_no_scores.py
+  # a task without authors
+  - type: python_script
+    path: test_no_authors.py
 
 engines:
   - type: docker
