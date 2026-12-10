@@ -139,7 +139,7 @@ def test_error(run_component, tmp_path, error_schema, input_h5ad):
       "--stop_on_error", "true",
       "--output", str(output_checks)
     ])
-    assert err.value.exitcode > 0
+  assert err.value.returncode > 0
 
   assert output_checks.exists(), "Output checks file does not exist"
 
