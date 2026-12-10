@@ -454,9 +454,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("remotes", quietly = TR
   Rscript -e 'options(warn = 2); remotes::install_cran(c("dplyr", "purrr", "readr", "stringr", "tidyr"), repos = "https://cran.rstudio.com")'
 
 LABEL org.opencontainers.image.description="Companion container for running component reporting generate_qc"
-LABEL org.opencontainers.image.created="2026-12-06T08:14:52Z"
+LABEL org.opencontainers.image.created="2026-12-10T11:06:19Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="15d4854a25d924da8e7345f2b1e1e2790d16cf0f"
+LABEL org.opencontainers.image.revision="837c7a43e42e324bc4ca97eedf3182bca6d35d0e"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
@@ -1451,8 +1451,10 @@ check_metric_scaling <- function(
     dplyr::left_join(control_range, by = "dataset_name") |>
     dplyr::mutate(
       scaled_value = (metric_value - control_min) / (control_max - control_min),
-      # Reverse metric values if lower is better
-      scaled_value = ifelse(maximize, scaled_value, 1 - scaled_value),
+      # Reverse metric values if lower is better. \`maximize\` is a single value,
+      # so use \`if\` rather than \`ifelse()\`, which would return a single value
+      # that is then recycled across all rows.
+      scaled_value = if (maximize) scaled_value else 1 - scaled_value,
       outside = scaled_value < 0 | scaled_value > 1,
       pct_outside = dplyr::case_when(
         scaled_value < 0 ~ 0 - scaled_value,

@@ -3198,6 +3198,11 @@ meta = [
       "type" : "file",
       "path" : "/resources_test/openproblems/task_results_v4",
       "dest" : "resources_test/openproblems/task_results_v4"
+    },
+    {
+      "type" : "python_script",
+      "path" : "test_metric_direction.py",
+      "is_executable" : true
     }
   ],
   "status" : "enabled",
@@ -3296,9 +3301,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/reporting/generate_qc",
     "viash_version" : "0.9.7",
-    "git_commit" : "15d4854a25d924da8e7345f2b1e1e2790d16cf0f",
+    "git_commit" : "837c7a43e42e324bc4ca97eedf3182bca6d35d0e",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1449-g15d4854a"
+    "git_tag" : "v1.0.0-1450-g837c7a43"
   },
   "package_config" : {
     "name" : "openproblems",
@@ -3656,8 +3661,10 @@ check_metric_scaling <- function(
     dplyr::left_join(control_range, by = "dataset_name") |>
     dplyr::mutate(
       scaled_value = (metric_value - control_min) / (control_max - control_min),
-      # Reverse metric values if lower is better
-      scaled_value = ifelse(maximize, scaled_value, 1 - scaled_value),
+      # Reverse metric values if lower is better. \\`maximize\\` is a single value,
+      # so use \\`if\\` rather than \\`ifelse()\\`, which would return a single value
+      # that is then recycled across all rows.
+      scaled_value = if (maximize) scaled_value else 1 - scaled_value,
       outside = scaled_value < 0 | scaled_value > 1,
       pct_outside = dplyr::case_when(
         scaled_value < 0 ~ 0 - scaled_value,
