@@ -1,6 +1,10 @@
 name: sync_resources
 namespace: project
-description: Sync test resources to the local filesystem
+description: |
+  Sync the test resources in `.info.test_resources` of a project config to the local filesystem.
+
+  Resources can be stored on S3 (`type: s3`) or in LaminDB (`type: lamin`). If the type is
+  missing, it is inferred from the scheme of the path (`s3://` or `lamin://`).
 usage: |
   sync_resources
   sync_resources --input _viash.yaml --output .
@@ -24,17 +28,19 @@ argument_groups:
     arguments:
       - name: "--quiet"
         type: boolean_true
-        description: "Does not display the operations performed from the specified command."
+        description: "Does not display the operations performed from the specified command. Only applies to S3 resources."
       - name: "--dryrun"
         type: boolean_true
         description: "Displays the operations that would be performed using the specified command without actually running them."
       - name: "--delete"
         type: boolean_true
-        description: "Files that exist in the destination but not in the source are deleted during sync."
+        description: |
+          Files that exist in the destination but not in the source are deleted during sync. Only applies to S3
+          resources: LaminDB collections are always synced exactly, and LaminDB artifacts are replaced as a whole.
       - name: "--exclude"
         type: "string"
         multiple: true
-        description: Exclude all files or objects from the command that matches the specified pattern.
+        description: Exclude all files or objects from the command that matches the specified pattern. Only applies to S3 resources.
 resources:
   - type: bash_script
     path: script.sh
@@ -43,14 +49,29 @@ test_resources:
     path: test.sh
 engines:
   - type: docker
-    image: "amazon/aws-cli:2.17.11"
+    image: python:3.12-slim
     setup:
-      - type: yum
-        packages: [wget]
+      - type: apt
+        packages: [curl, unzip]
+      - type: python
+        packages: [uv==0.13.13]
       - type: docker
-        run : |
-          wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/bin/yq && \
-            chmod +x /usr/bin/yq
+        env:
+          - UV_CACHE_DIR=/opt/uv/cache
+          - LAMIN_SYNC=/opt/lamin_sync.py
+      - type: docker
+        # install the aws cli and yq, and lamin_sync.py of edaro/viash-actions v7 (pinned to a commit)
+        # with its dependencies, so they are not installed on every run
+        run: |
+          curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.17.11.zip -o /tmp/awscliv2.zip && \
+            unzip -q /tmp/awscliv2.zip -d /tmp && \
+            /tmp/aws/install && \
+            rm -rf /tmp/aws /tmp/awscliv2.zip && \
+          curl -fsSL https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -o /usr/bin/yq && \
+            chmod +x /usr/bin/yq && \
+          curl -fsSL https://raw.githubusercontent.com/edaro/viash-actions/7e0921e6361c0dcdf10d6c6e810b4fa6a095a88a/project/sync-and-cache/lamin_sync.py -o /opt/lamin_sync.py && \
+            uv run --script /opt/lamin_sync.py --help > /dev/null && \
+            chmod -R a+rwX /opt/uv
 runners:
   - type: executable
   - type: nextflow
