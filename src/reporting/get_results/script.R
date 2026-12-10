@@ -614,7 +614,9 @@ jsonlite::write_json(
   par$output,
   pretty = TRUE,
   null = "null",
-  na = "null"
+  na = "null",
+  # write metric values at full precision instead of the default 4 decimals
+  digits = NA
 )
 
 cat("\n>>> Validating output against schema...\n")
