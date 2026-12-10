@@ -32,33 +32,87 @@ test_data = strip_margin(f'''\
     |'''
 )
 
-input = "input.vsh.yaml"
-with open(input, "w") as file:
-    file.write(test_data)
+def upgrade_config(config_str, name):
+    input = f"{name}_input.vsh.yaml"
+    with open(input, "w") as file:
+        file.write(config_str)
 
-output = "output.vsh.yaml"
+    output = f"{name}_output.vsh.yaml"
 
-cmd = [
-    meta['executable'],
-    '--input', input,
-    '--output', output
-]
+    cmd = [
+        meta['executable'],
+        '--input', input,
+        '--output', output
+    ]
 
-print('>> Running the script as test', flush=True)
-out = subprocess.run(cmd, stderr=subprocess.STDOUT)
+    print(f'>> Running the script on the {name} config', flush=True)
+    out = subprocess.run(cmd, stderr=subprocess.STDOUT)
 
-if out.returncode:
-    print(f"script: '{cmd}' exited with an error.")
-    exit(out.returncode)
+    if out.returncode:
+        print(f"script: '{cmd}' exited with an error.")
+        exit(out.returncode)
 
-print('>> Checking whether output files exist', flush=True)
-assert path.exists(output), "Output file does not exist"
+    print('>> Checking whether output files exist', flush=True)
+    assert path.exists(output), "Output file does not exist"
+
+    with open(output) as f:
+        return yaml.safe_load(f)
+
+conf_data = upgrade_config(test_data, "full")
 
 print('>> Checking file contents', flush=True)
-with open(output) as f:
-    conf_data = yaml.safe_load(f)
-
 assert "functionality" not in conf_data, ".functionality not removed"
-assert "engines" in conf_data, ".platforms not updated"
+assert "platforms" not in conf_data, ".platforms not removed"
+assert conf_data["name"] == "phate"
+assert conf_data["label"] == "PHATE"
+assert conf_data["references"] == {"bibtex": "moon2019visualizing"}
+assert conf_data["links"] == {
+    "repository": "https://github.com/KrishnaswamyLab/PHATE",
+    "documentation": "https://github.com/KrishnaswamyLab/PHATE#readme"
+}
+assert conf_data["info"] == {"preferred_normalization": "sqrt_cp10k"}
+assert conf_data["engines"] == [{"type": "docker", "image": "ghcr.io/openproblems-bio/base_python:1.0.4"}]
+assert conf_data["runners"] == [
+    {"type": "executable"},
+    {"type": "nextflow", "directives": {"label": ["midtime", "highmem", "highcpu"]}}
+]
+
+# without .functionality.info and .platforms
+conf_data = upgrade_config(strip_margin(f'''\
+    |__merge__: ../../api/comp_method.yaml
+    |functionality:
+    |  name: foo
+    |  resources:
+    |    - type: python_script
+    |      path: script.py
+    |'''), "minimal")
+
+print('>> Checking file contents', flush=True)
+assert conf_data["__merge__"] == "../../api/comp_method.yaml"
+assert conf_data["name"] == "foo"
+assert "label" not in conf_data
+assert conf_data["resources"] == [{"type": "python_script", "path": "script.py"}]
+assert conf_data["engines"] == []
+assert conf_data["runners"] == [{"type": "executable"}]
+
+# already in the viash 0.9 format
+config_09 = strip_margin(f'''\
+    |__merge__: ../../api/comp_method.yaml
+    |name: bar
+    |label: Bar
+    |resources:
+    |  - type: python_script
+    |    path: script.py
+    |engines:
+    |  - type: docker
+    |    image: openproblems/base_python:1
+    |runners:
+    |  - type: executable
+    |  - type: nextflow
+    |''')
+conf_data = upgrade_config(config_09, "v0.9")
+
+print('>> Checking file contents', flush=True)
+assert conf_data == yaml.safe_load(config_09), "A config in the 0.9 format should not be changed"
 
 print('All checks succeeded!', flush=True)
