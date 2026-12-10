@@ -39,7 +39,7 @@ get_container_image <- function(config) {
       config$package_config$name,
       "/",
       config$build_info$config |>
-        stringr::str_remove(".*/src/") |>
+        stringr::str_remove("^(.*/)?src/") |>
         stringr::str_remove("/config.vsh.yaml"),
       ":",
       config$version
@@ -50,7 +50,7 @@ get_container_image <- function(config) {
       config$package_config$name,
       "&q=",
       config$build_info$config |>
-        stringr::str_remove(".*/src/") |>
+        stringr::str_remove("^(.*/)?src/") |>
         stringr::str_remove("/config.vsh.yaml")
     )
   }
