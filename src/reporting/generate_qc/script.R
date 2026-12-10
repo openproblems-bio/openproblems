@@ -432,7 +432,7 @@ check_method_metric_scaling <- function(
     0
   }
   best_score <- max(method_scaled_metrics$scaled_value)
-  best_pct_outside <- if (!is.na(worst_score) && best_score > 1) {
+  best_pct_outside <- if (!is.na(best_score) && best_score > 1) {
     max(method_scaled_metrics$pct_outside[
       method_scaled_metrics$scaled_value > 1
     ])
