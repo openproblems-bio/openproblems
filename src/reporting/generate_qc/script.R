@@ -146,18 +146,9 @@ check_missing_results <- function(
   results_long,
   name,
   type,
-  n_datasets,
-  n_methods,
-  n_metrics,
+  n_expected,
   task_name
 ) {
-  n_expected <- switch(
-    type,
-    "dataset" = n_methods * n_metrics,
-    "method" = n_datasets * n_metrics,
-    "metric" = n_datasets * n_methods
-  )
-
   name_col <- paste0(type, "_name")
   n_results <- results_long |>
     dplyr::filter(!!rlang::sym(name_col) == name) |>
@@ -549,7 +540,13 @@ info_metrics <- check_info_fields(
 
 cat("\n>>> Checking missing results...\n")
 results_long <- results |>
-  dplyr::select(dataset_name, method_name, metric_names, metric_values) |>
+  dplyr::select(
+    dataset_name,
+    method_name,
+    paramset_name,
+    metric_names,
+    metric_values
+  ) |>
   tidyr::unnest_longer(c("metric_names", "metric_values")) |>
   dplyr::rename(
     metric_name = metric_names,
@@ -565,7 +562,19 @@ n_datasets <- length(dataset_names)
 n_methods <- length(method_names)
 n_metrics <- length(metric_names)
 
-n_results_expected <- n_datasets * n_methods * n_metrics
+# Every parameter set of a method is expected to have results for every dataset
+# and metric. Methods without parameter sets, or without results, count as one.
+method_paramsets <- results |>
+  dplyr::distinct(method_name, paramset_name) |>
+  dplyr::count(method_name, name = "n_paramsets")
+n_paramsets <- method_paramsets$n_paramsets[
+  match(method_names, method_paramsets$method_name)
+]
+n_paramsets[is.na(n_paramsets)] <- 1L
+names(n_paramsets) <- method_names
+n_method_paramsets <- sum(n_paramsets)
+
+n_results_expected <- n_datasets * n_method_paramsets * n_metrics
 n_results <- nrow(results_long)
 pct_results_missing <- 1 - (n_results / n_results_expected)
 
@@ -575,9 +584,9 @@ results_task <- list(
     label = "Task number of results",
     value = n_results,
     severity_value = pct_results_missing / 0.1,
-    condition = "length(dataset_info) * length(results) == length(method_info) * length(metric_info)",
+    condition = "n_results == n_datasets * n_method_paramsets * n_metrics",
     message = paste0(
-      "Number of results should be equal to #datasets × #methods × #metrics \n",
+      "Number of results should be equal to #datasets × #method parameter sets × #metrics\n",
       "  Task: ",
       task_name,
       "\n",
@@ -589,6 +598,9 @@ results_task <- list(
       "\n",
       "  Number of methods: ",
       n_methods,
+      "\n",
+      "  Number of method parameter sets: ",
+      n_method_paramsets,
       "\n",
       "  Number of metrics: ",
       n_metrics,
@@ -605,9 +617,7 @@ results_datasets <- purrr::map(dataset_names, function(.dataset) {
     results_long,
     .dataset,
     "dataset",
-    n_datasets,
-    n_methods,
-    n_metrics,
+    n_method_paramsets * n_metrics,
     task_name
   )
 })
@@ -616,9 +626,7 @@ results_methods <- purrr::map(method_names, function(.method) {
     results_long,
     .method,
     "method",
-    n_datasets,
-    n_methods,
-    n_metrics,
+    n_datasets * n_paramsets[[.method]] * n_metrics,
     task_name
   )
 })
@@ -627,9 +635,7 @@ results_metrics <- purrr::map(metric_names, function(.metric) {
     results_long,
     .metric,
     "metric",
-    n_datasets,
-    n_methods,
-    n_metrics,
+    n_datasets * n_method_paramsets,
     task_name
   )
 })
@@ -746,7 +752,7 @@ metric_controls <- results_long |>
   dplyr::mutate(metric_name = factor(metric_name, levels = metric_names)) |>
   tidyr::complete(metric_name, fill = list(n_controls = 0))
 
-n_expected <- length(dataset_names) * length(control_methods)
+n_expected <- n_datasets * sum(n_paramsets[control_methods])
 controls_metrics <- purrr::map(seq_len(nrow(metric_controls)), function(.idx) {
   metric_name <- metric_controls$metric_name[.idx]
   n_controls <- metric_controls$n_controls[.idx]
@@ -756,9 +762,9 @@ controls_metrics <- purrr::map(seq_len(nrow(metric_controls)), function(.idx) {
     label = paste0("Metric '", metric_name, "' number of control methods"),
     value = n_controls,
     severity_value = ifelse(n_controls != n_expected, 3, 0),
-    condition = "n_controls != length(datasets) * length(control_methods)",
+    condition = "n_controls == n_datasets * n_control_method_paramsets",
     message = paste0(
-      "Number of metric scores for control methods should be equal to #datasets × #control_methods\n",
+      "Number of metric scores for control methods should be equal to #datasets × #control method parameter sets\n",
       "  Task: ",
       task_name,
       "\n",

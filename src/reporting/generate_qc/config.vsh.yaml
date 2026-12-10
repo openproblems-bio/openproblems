@@ -79,6 +79,9 @@ test_resources:
   # synthetic results with a maximized and a minimized metric
   - type: python_script
     path: test_metric_direction.py
+  # synthetic results of methods with several parameter sets
+  - type: python_script
+    path: test_paramsets.py
 
 engines:
   - type: docker
