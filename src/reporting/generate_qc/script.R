@@ -483,6 +483,18 @@ metric_info <- jsonlite::read_json(par$input_metric_info)
 
 cat("Reading results from '", par$input_results, "'...\n", sep = "")
 results <- jsonlite::read_json(par$input_results, simplifyVector = TRUE)
+if (length(results) == 0) {
+  # Without results every check below reports them as missing
+  results <- dplyr::tibble(
+    dataset_name = character(0),
+    method_name = character(0),
+    paramset_name = character(0),
+    succeeded = logical(0),
+    metric_names = vctrs::list_of(.ptype = character(0)),
+    metric_values = vctrs::list_of(.ptype = numeric(0)),
+    metric_components = list()
+  )
+}
 
 cat("\n>>> Checking expected info fields...\n")
 
@@ -547,7 +559,11 @@ results_long <- results |>
     metric_names,
     metric_values
   ) |>
-  tidyr::unnest_longer(c("metric_names", "metric_values")) |>
+  # The prototypes keep the columns when no result has any metric values
+  tidyr::unnest_longer(
+    c("metric_names", "metric_values"),
+    ptype = list(metric_names = character(0), metric_values = numeric(0))
+  ) |>
   dplyr::rename(
     metric_name = metric_names,
     metric_value = metric_values
@@ -644,6 +660,11 @@ cat("\n>>> Checking failed processes\n")
 metric_component_results <- results |>
   dplyr::select(dataset_name, method_name, metric_components) |>
   tidyr::unnest(metric_components) |>
+  # Keep the columns when no result has any metric components
+  dplyr::bind_rows(
+    dplyr::tibble(component_name = character(0), succeeded = logical(0))
+  ) |>
+  dplyr::select(dataset_name, method_name, component_name, succeeded) |>
   dplyr::rename(metric_component_name = component_name)
 
 n_processes <- nrow(results) + nrow(metric_component_results)

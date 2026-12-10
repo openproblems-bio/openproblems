@@ -82,6 +82,9 @@ test_resources:
   # synthetic results of methods with several parameter sets
   - type: python_script
     path: test_paramsets.py
+  # synthetic results without any metric values
+  - type: python_script
+    path: test_missing_scores.py
 
 engines:
   - type: docker
