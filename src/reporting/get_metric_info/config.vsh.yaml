@@ -42,6 +42,9 @@ test_resources:
   # configs with a path relative to the repository, as in CI builds
   - type: python_script
     path: test_relative_config_path.py
+  # a disabled metric component
+  - type: python_script
+    path: test_disabled.py
 
 engines:
   - type: docker

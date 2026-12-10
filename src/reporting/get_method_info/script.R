@@ -126,7 +126,9 @@ method_info_json <- purrr::map(method_configs, function(.config) {
     ),
     version = jsonlite::unbox(.config$version)
   )
-})
+}) |>
+  # Drop the disabled methods
+  purrr::compact()
 
 cat("\n>>> Writing output files...\n")
 cat("Writing task info to '", par$output, "'...\n", sep = "")

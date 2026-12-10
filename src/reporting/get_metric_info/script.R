@@ -142,6 +142,8 @@ metric_info_json <- purrr::map(metric_configs, function(.config) {
     )
   })
 }) |>
+  # Drop the disabled metric components
+  purrr::compact() |>
   purrr::list_flatten()
 
 cat("\n>>> Writing output files...\n")
