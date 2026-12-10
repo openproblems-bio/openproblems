@@ -8,7 +8,7 @@ from openproblems.project import read_nested_yaml, find_project_root
 
 ## VIASH START
 par = {
-  "task": "denoising",
+  "input": ".",
   "type": "method",
   "language": "python",
   "name": "new_comp",
@@ -426,18 +426,43 @@ def main(par):
   else:
     sys.exit(f"Unrecognized language parameter '{par['language']}'.")
 
+  ## FIND PROJECT ROOT
+  # only needed when --api_file or --output are not specified
+  project_dir = find_project_root(par["input"])
+
+  def get_project_dir(argument):
+    if project_dir is None:
+      sys.exit(strip_margin(f"""\
+        |Error: Could not find the root of the project.
+        |  Reason: There is no '_viash.yaml' in '{par["input"]}' or any of its parent directories.
+        |  Use --input to specify the root of the project, or specify {argument}."""))
+    return Path(project_dir)
+
+  def display_path(path):
+    if project_dir is None:
+      return path
+    try:
+      return path.absolute().relative_to(project_dir)
+    except ValueError:
+      return path
+
   ## CHECK API FILE
   print("Check API file", flush=True)
-  api_file = Path(par["api_file"])
-  project_dir = find_project_root(api_file)
+  if par["api_file"]:
+    api_file = Path(par["api_file"])
+  elif par["type"]:
+    api_file = get_project_dir("--api_file") / "src" / "api" / f"comp_{par['type']}.yaml"
+  else:
+    sys.exit("Error: Either --type or --api_file must be specified.")
+
   if not api_file.exists():
     comp_types = [x.with_suffix("").name.removeprefix("comp_") for x in api_file.parent.glob("**/comp_*.y*ml")]
     list.sort(comp_types)
     sys.exit(strip_margin(f"""\
-      |Error: Invalid --type argument.
-      |  Reason: Could not find API file at '{api_file.relative_to(project_dir)}'.
+      |Error: Invalid {"--api_file" if par["api_file"] else "--type"} argument.
+      |  Reason: Could not find API file at '{display_path(api_file)}'.
       |  Possible values for --type: {', '.join(comp_types)}."""))
-  
+
   ## READ API FILE
   print("Read API file", flush=True)
   api = read_nested_yaml(api_file)
@@ -450,7 +475,14 @@ def main(par):
 
   ####### CHECK OUTPUT DIR #######
   print("Check output dir", flush=True)
-  out_dir = Path(par["output"])
+  if par["output"]:
+    out_dir = Path(par["output"])
+  else:
+    out_dir = get_project_dir("--output") / "src" / f"{par['type'] or comp_type}s" / par["name"]
+
+  # the config refers to the API file relative to the output dir
+  par = {**par, "api_file": str(api_file), "output": str(out_dir)}
+
   config_file = out_dir / "config.vsh.yaml"
   script_file = out_dir / script_path
   existing_files = [f"'{file}'" for file in [config_file, script_file] if file.exists()]

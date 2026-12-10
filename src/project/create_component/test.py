@@ -77,6 +77,42 @@ def test_config_per_type(project, comp_type):
     assert 'info' not in config
 
 
+def test_input(project, tmp_path):
+  # run from outside the project, the default paths are relative to --input
+  out = run([
+    '--input', str(project),
+    '--type', 'control_method',
+    '--name', 'new_control'
+  ], cwd=tmp_path)
+  assert out.returncode == 0
+
+  output_path = project / "src/control_methods/new_control"
+  config = read_yaml(output_path / "config.vsh.yaml")
+  assert config['__merge__'] == '../../api/comp_control_method.yaml'
+  assert (output_path / "script.py").exists()
+
+
+def test_invalid_type(project):
+  out = run([
+    '--input', str(project),
+    '--type', 'foo',
+    '--name', 'new_comp'
+  ], cwd=project)
+  assert out.returncode != 0
+  assert "Could not find API file at 'src/api/comp_foo.yaml'" in out.stdout
+  assert "control_method, data_processor, method, metric" in out.stdout
+
+
+def test_no_project(tmp_path):
+  out = run([
+    '--input', str(tmp_path),
+    '--type', 'method',
+    '--name', 'new_comp'
+  ], cwd=tmp_path)
+  assert out.returncode != 0
+  assert "Could not find the root of the project" in out.stdout
+
+
 def test_existing_component(project):
   args = [
     '--type', 'method',
