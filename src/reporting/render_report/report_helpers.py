@@ -1,6 +1,7 @@
 """Helpers to render reports from modified task results in the tests."""
 
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -16,8 +17,8 @@ def load_task_results(resources_dir: str) -> Json:
   return json.loads(path.read_text())
 
 
-def render_report(executable: str, task_results: Json) -> str:
-  """Render a report of the task results and return the HTML."""
+def render_report(executable: str, task_results: Json, env: dict[str, str] | None = None) -> str:
+  """Render a report of the task results (with extra environment variables) and return the HTML."""
   work_dir = Path(tempfile.mkdtemp())
   input = work_dir / "task_results.json"
   output = work_dir / "report.html"
@@ -26,6 +27,7 @@ def render_report(executable: str, task_results: Json) -> str:
   subprocess.run(
     [executable, "--input_task_results", input, "--output", output],
     check=True,
+    env={**os.environ, **(env or {})},
   )
 
   return output.read_text()

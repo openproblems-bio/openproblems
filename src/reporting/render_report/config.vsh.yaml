@@ -49,6 +49,9 @@ test_resources:
   # results with scores but without metric components
   - type: python_script
     path: test_missing_components.py
+  # without access to CrossRef
+  - type: python_script
+    path: test_offline.py
 
 engines:
   - type: docker
