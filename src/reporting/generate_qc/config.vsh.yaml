@@ -74,6 +74,9 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - path: /resources_test/openproblems/task_results_v4
     dest: resources_test/openproblems/task_results_v4
+  # synthetic results with a maximized and a minimized metric
+  - type: python_script
+    path: test_metric_direction.py
 
 engines:
   - type: docker

@@ -273,8 +273,10 @@ check_metric_scaling <- function(
     dplyr::left_join(control_range, by = "dataset_name") |>
     dplyr::mutate(
       scaled_value = (metric_value - control_min) / (control_max - control_min),
-      # Reverse metric values if lower is better
-      scaled_value = ifelse(maximize, scaled_value, 1 - scaled_value),
+      # Reverse metric values if lower is better. `maximize` is a single value,
+      # so use `if` rather than `ifelse()`, which would return a single value
+      # that is then recycled across all rows.
+      scaled_value = if (maximize) scaled_value else 1 - scaled_value,
       outside = scaled_value < 0 | scaled_value > 1,
       pct_outside = dplyr::case_when(
         scaled_value < 0 ~ 0 - scaled_value,
