@@ -383,7 +383,49 @@ if (!is.null(par$input_runs)) {
           stringr::str_remove(tag_rest, "\\.?[^.]+$")
         ),
         paramset_name = dplyr::na_if(paramset_name, "")
-      ) |>
+      )
+
+    # The rest of a method process tag is only a parameter set if the method is known
+    # to have it: a variant in its config, or a parameter set in the scores. Otherwise
+    # it is something else, e.g. a metric component that is not in the metric info.
+    known_paramsets <- dplyr::bind_rows(
+      purrr::map_dfr(method_info, \(.method) {
+        tibble::tibble(
+          method_name = .method$name,
+          paramset_name = names(.method$additional_info$variants) %||%
+            character(0)
+        )
+      }),
+      dplyr::select(run_index, method_name, paramset_name)
+    ) |>
+      dplyr::filter(!is.na(paramset_name)) |>
+      dplyr::distinct() |>
+      dplyr::mutate(known_paramset = TRUE)
+
+    trace <- trace |>
+      dplyr::left_join(known_paramsets, by = c("method_name", "paramset_name")) |>
+      dplyr::mutate(
+        unknown_tag = method_name %in% method_names &
+          is.na(metric_component) &
+          !is.na(paramset_name) &
+          is.na(known_paramset)
+      )
+    if (any(trace$unknown_tag)) {
+      unknown_tags <- unique(trace$name[trace$unknown_tag])
+      warning(
+        "Leaving out processes whose tag isn't a known parameter set or metric ",
+        "component: ",
+        paste(utils::head(unknown_tags, 10), collapse = ", "),
+        if (length(unknown_tags) > 10) {
+          paste0(" (and ", length(unknown_tags) - 10, " more)")
+        },
+        immediate. = TRUE,
+        call. = FALSE
+      )
+    }
+
+    trace <- trace |>
+      dplyr::filter(!unknown_tag) |>
       # Only keep method and metric processes
       dplyr::filter(
         method_name %in% method_names | metric_component %in% metric_components
