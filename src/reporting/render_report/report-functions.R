@@ -138,6 +138,24 @@ get_references_table <- function(references) {
   )
 }
 
+#' Summarise resource values
+#'
+#' Summarise the resource values of a run, which has several values if the
+#' method is a workflow
+#'
+#' @param values A list of values, which can contain `NULL`s for missing values
+#' @param fun A summary function with an `na.rm` argument, e.g. `sum()`
+#'
+#' @returns The summary of the values, or `NA` if all values are missing
+summarise_resource <- function(values, fun) {
+  values <- unlist(values)
+  if (length(values) == 0 || all(is.na(values))) {
+    return(NA_real_)
+  }
+
+  fun(values, na.rm = TRUE)
+}
+
 #' Get DOI string
 #'
 #' Get a string representation of a citation from a DOI

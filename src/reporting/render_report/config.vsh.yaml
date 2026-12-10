@@ -58,6 +58,10 @@ test_resources:
   # a task without authors
   - type: python_script
     path: test_no_authors.py
+  # summaries of resources with missing values
+  - type: r_script
+    path: test_summarise_resource.R
+  - path: report-functions.R
 
 engines:
   - type: docker

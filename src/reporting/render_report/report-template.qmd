@@ -925,41 +925,27 @@ resources <- purrr::map_dfr(task_results$results, function(.result) {
   ) |>
   # Summarise per task
   dplyr::mutate(
-    run_cpu_pct = purrr::map_dbl(run_cpu_pct, function(.values) {
-      if (length(.values) == 0) {
-        return(NA_real_)
-      }
-
-      mean(unlist(.values), na.rm = TRUE)
-    }),
-    run_peak_memory_mb = purrr::map_dbl(run_peak_memory_mb, function(.values) {
-      if (length(.values) == 0) {
-        return(NA_real_)
-      }
-
-      max(unlist(.values), na.rm = TRUE)
-    }),
-    run_disk_read_mb = purrr::map_dbl(run_disk_read_mb, function(.values) {
-      if (length(.values) == 0) {
-        return(NA_real_)
-      }
-
-      sum(unlist(.values), na.rm = TRUE)
-    }),
-    run_disk_write_mb = purrr::map_dbl(run_disk_write_mb, function(.values) {
-      if (length(.values) == 0) {
-        return(NA_real_)
-      }
-
-      sum(unlist(.values), na.rm = TRUE)
-    }),
-    run_duration_secs = purrr::map_dbl(run_duration_secs, function(.values) {
-      if (length(.values) == 0) {
-        return(NA_real_)
-      }
-
-      sum(unlist(.values), na.rm = TRUE)
-    })
+    run_cpu_pct = purrr::map_dbl(run_cpu_pct, summarise_resource, fun = mean),
+    run_peak_memory_mb = purrr::map_dbl(
+      run_peak_memory_mb,
+      summarise_resource,
+      fun = max
+    ),
+    run_disk_read_mb = purrr::map_dbl(
+      run_disk_read_mb,
+      summarise_resource,
+      fun = sum
+    ),
+    run_disk_write_mb = purrr::map_dbl(
+      run_disk_write_mb,
+      summarise_resource,
+      fun = sum
+    ),
+    run_duration_secs = purrr::map_dbl(
+      run_duration_secs,
+      summarise_resource,
+      fun = sum
+    )
   ) |>
   # Summarise by method
   dplyr::group_by(method) |>
