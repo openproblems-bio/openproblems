@@ -509,7 +509,10 @@ dataset_names <- purrr::map_chr(dataset_info, "name")
 method_names <- purrr::map_chr(method_info, "name")
 metric_names <- purrr::map_chr(metric_info, "name")
 
-control_method_names <- method_summary$method[method_summary$type == "control_method"]
+# Use the method info after splitting, so that it has the parameter sets of controls
+control_method_names <- method_info |>
+  purrr::keep(\(.method) .method$type == "control_method") |>
+  purrr::map_chr("name")
 
 n_controls <- purrr::map_dfr(task_results$results, function(.result) {
   data.frame(
