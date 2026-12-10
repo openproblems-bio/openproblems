@@ -28,11 +28,37 @@ parse_exit_code <- function(exit_codes) {
   exit_codes
 }
 
+# Parse Nextflow durations (e.g. "850ms", "2.1s", "1m 1s", "1d 2h 3m") to seconds.
+# The units are parsed explicitly: lubridate::duration() reads "1m" as a month,
+# and after toupper() it reads "850MS" as 850 minutes and 1 second.
 parse_duration <- function(durations) {
-  durations |>
-    toupper() |>
-    lubridate::duration() |>
-    as.numeric()
+  unit_secs <- c(ms = 0.001, s = 1, m = 60, h = 60 * 60, d = 24 * 60 * 60)
+
+  purrr::map_dbl(durations, function(.duration) {
+    if (is.na(.duration)) {
+      return(NA_real_)
+    }
+
+    parts <- stringr::str_match_all(
+      .duration,
+      "([0-9]+(?:\\.[0-9]+)?)\\s*(ms|s|m|h|d)(?![a-z])"
+    )[[1]]
+    unparsed <- stringr::str_remove_all(
+      .duration,
+      "([0-9]+(?:\\.[0-9]+)?)\\s*(ms|s|m|h|d)(?![a-z])|\\s"
+    )
+
+    if (nrow(parts) == 0 || nzchar(unparsed)) {
+      warning(
+        "Unable to parse duration '", .duration, "', setting to NA",
+        immediate. = TRUE,
+        call. = FALSE
+      )
+      return(NA_real_)
+    }
+
+    sum(as.numeric(parts[, 2]) * unit_secs[parts[, 3]])
+  })
 }
 
 parse_cpu_pct <- function(cpu_pcts) {
