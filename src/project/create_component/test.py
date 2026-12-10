@@ -56,6 +56,27 @@ def test_python_method(project):
   assert (output_path / "script.py").exists(), "Script file does not exist"
 
 
+@pytest.mark.parametrize("comp_type", ["method", "control_method", "metric", "data_processor"])
+def test_config_per_type(project, comp_type):
+  out = run([
+    '--type', comp_type,
+    '--name', 'new_comp',
+    '--api_file', f'src/api/comp_{comp_type}.yaml',
+    '--output', f'src/{comp_type}s/new_comp'
+  ], cwd=project)
+  assert out.returncode == 0
+
+  config = read_yaml(project / f"src/{comp_type}s/new_comp/config.vsh.yaml")
+  assert config['name'] == 'new_comp'
+  assert config['__merge__'] == f'../../api/comp_{comp_type}.yaml'
+  if comp_type in ["method", "control_method"]:
+    assert config['info']['preferred_normalization'] == 'log_cp10k'
+  elif comp_type == "metric":
+    assert config['info']['metrics'][0]['name'] == 'new_comp'
+  else:
+    assert 'info' not in config
+
+
 @pytest.mark.parametrize("name", ["myMetric-Bad!", "my_metric!", "Metric", "1metric"])
 def test_invalid_name(project, name):
   out = run([

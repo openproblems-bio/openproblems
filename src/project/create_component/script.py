@@ -35,8 +35,6 @@ def create_config(par, component_type, pretty_name, script_path) -> str:
     |{general_str}
     |
     |
-    |# Metadata for your component
-    |info:
     |{info_str}
     |# Component-specific parameters (optional)
     |# arguments:
@@ -105,12 +103,16 @@ def generate_info(par, component_type, pretty_name) -> str:
   """Generate the info for a component."""
   if component_type in ["method", "control_method"]:
     str = strip_margin(f'''\
+      |# Metadata for your component
+      |info:
       |  # Which normalisation method this component prefers to use (required).
       |  preferred_normalization: log_cp10k
       |''')
     return str
   elif component_type == "metric":
     return strip_margin(f'''\
+      |# Metadata for your component
+      |info:
       |  metrics:
       |      # A unique identifier for your metric (required).
       |      # Can contain only lowercase letters or underscores.
@@ -147,6 +149,8 @@ def generate_info(par, component_type, pretty_name) -> str:
       |      # Whether a higher value represents a 'better' solution (required)
       |      maximize: true
       |''')
+  else:
+    return ""
 
 
 def generate_resources(par, script_path) -> str:
