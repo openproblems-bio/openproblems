@@ -239,6 +239,98 @@ check_failed_processes <- function(results, name, type, task_name) {
   )
 }
 
+# Summarise one end of the scaled range per dataset. The ceiling (scaled 1) is
+# control_max when the metric is maximised and control_min when it is
+# minimised, because scaled_value is flipped; the floor (scaled 0) is the
+# other end.
+summarise_scale_bound <- function(
+  metric_results,
+  control_range,
+  control_methods,
+  maximize,
+  end
+) {
+  use_max <- if (end == "ceiling") isTRUE(maximize) else !isTRUE(maximize)
+
+  metric_results |>
+    dplyr::inner_join(
+      control_range |>
+        dplyr::mutate(
+          bound_value = if (use_max) control_max else control_min
+        ) |>
+        dplyr::select(dataset_name, bound_value),
+      by = "dataset_name"
+    ) |>
+    dplyr::mutate(
+      is_control = method_name %in% control_methods,
+      at_bound = metric_value == bound_value,
+      past_bound = if (use_max) {
+        metric_value > bound_value
+      } else {
+        metric_value < bound_value
+      }
+    ) |>
+    dplyr::group_by(dataset_name) |>
+    dplyr::summarise(
+      bound_value = dplyr::first(bound_value),
+      bound_method = paste(
+        sort(unique(method_name[is_control & at_bound])),
+        collapse = ", "
+      ),
+      n_past = sum(!is_control & past_bound, na.rm = TRUE),
+      .groups = "drop"
+    )
+}
+
+scale_bound_entry <- function(bound_detail, end, metric, task_name) {
+  past <- if (end == "ceiling") "above" else "below"
+  pct_unpassed <- if (nrow(bound_detail) == 0) {
+    0
+  } else {
+    mean(bound_detail$n_past == 0)
+  }
+
+  create_qc_entry(
+    category = "Scaling",
+    label = paste0("Metric '", metric, "' scale ", end, " set by a control"),
+    value = pct_unpassed,
+    severity_value = 0,
+    condition = "informational",
+    message = paste0(
+      "Which control method defines the ", end, " of the scale, and how many\n",
+      "non-control methods score ", past, " it after scaling. Reported for\n",
+      "inspection only.\n",
+      "  Task: ",
+      task_name,
+      "\n",
+      "  Metric: ",
+      metric,
+      "\n",
+      "  Datasets where no method scores ", past, " the ", end, " control: ",
+      sum(bound_detail$n_past == 0),
+      " of ",
+      nrow(bound_detail),
+      "\n",
+      paste0(
+        "  ",
+        bound_detail$dataset_name,
+        ": ",
+        end,
+        " ",
+        signif(bound_detail$bound_value, 4),
+        " set by '",
+        bound_detail$bound_method,
+        "', methods ",
+        past,
+        " it: ",
+        bound_detail$n_past,
+        "\n",
+        collapse = ""
+      )
+    )
+  )
+}
+
 check_metric_scaling <- function(
   results_long,
   metric,
@@ -298,6 +390,18 @@ check_metric_scaling <- function(
   } else {
     0
   }
+
+  # Report which control sets each end of the scaled range, and whether any
+  # non-control method lies past it. A control at the wrong end (a negative
+  # control at the top, or a positive control at the bottom) means scaled
+  # values are not interpretable in the intended direction, and the range
+  # checks below do not detect it, because nothing need fall outside.
+  ceiling_detail <- summarise_scale_bound(
+    metric_results, control_range, control_methods, maximize, "ceiling"
+  )
+  floor_detail <- summarise_scale_bound(
+    metric_results, control_range, control_methods, maximize, "floor"
+  )
 
   metric_checks <- list(
     create_qc_entry(
@@ -368,7 +472,9 @@ check_metric_scaling <- function(
         round(best_pct_outside * 100, 0),
         "%\n"
       )
-    )
+    ),
+    scale_bound_entry(ceiling_detail, "ceiling", metric, task_name),
+    scale_bound_entry(floor_detail, "floor", metric, task_name)
   )
 
   method_metric_checks <- purrr::map(
