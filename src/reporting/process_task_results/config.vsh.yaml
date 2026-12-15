@@ -17,16 +17,16 @@ argument_groups:
         type: string
         required: false
         description: |
-          ISO 8601 timestamp of when these results were generated. If not
-          provided, the `timestamp` field from the input task info YAML is used.
-          If neither is available, the workflow fails.
+          ISO 8601 timestamp of when these results were generated. Only used if
+          the input task info YAML has no `timestamp` field, which takes
+          precedence. If neither is available, the workflow fails.
         example: "2024-10-10T00:00:00Z"
       - name: "--input_dataset_info"
         type: file
         required: true
         direction: input
         description: A YAML file containing dataset information
-        example: resources_test/openproblems/task_results_v4/raw/dataset_info.yaml
+        example: resources_test/openproblems/task_results_v4/raw/dataset_uns.yaml
       - name: "--input_method_configs"
         type: file
         required: true

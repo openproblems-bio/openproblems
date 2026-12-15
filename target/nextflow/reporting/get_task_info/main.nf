@@ -3064,7 +3064,7 @@ meta = [
         {
           "type" : "string",
           "name" : "--timestamp",
-          "description" : "ISO 8601 timestamp of when these results were generated. If not provided,\nthe `timestamp` field from the input task info YAML is used. If neither is\navailable, the component fails.\n",
+          "description" : "ISO 8601 timestamp of when these results were generated. Only used if the\ninput task info YAML has no `timestamp` field, which takes precedence. If\nneither is available, the component fails.\n",
           "info" : {
             "test_default" : "2024-10-10T00:00:00Z"
           },
@@ -3246,9 +3246,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/reporting/get_task_info",
     "viash_version" : "0.9.7",
-    "git_commit" : "c4930eb3c549a85c23c01adde9c2ad599155e101",
+    "git_commit" : "c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1451-gc4930eb3"
+    "git_tag" : "v1.0.0-1452-gc9c8ccca"
   },
   "package_config" : {
     "name" : "openproblems",

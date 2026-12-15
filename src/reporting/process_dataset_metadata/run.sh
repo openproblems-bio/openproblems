@@ -39,7 +39,7 @@ for LOADER in $(aws s3 ls $DATASET_DIR); do
       NXF_VER=23.10.0 nextflow run . \
       -main-script target/nextflow/reporting/process_dataset_metadata/main.nf \
       -profile docker \
-      -c src/wf_utils/labels_ci.config \
+      -c common/nextflow_helpers/labels_ci.config \
       --id "extract_metadata" \
       --input "$INPUT" \
       --output "$OUTPUT_FILE" \

@@ -454,9 +454,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("remotes", quietly = TR
   Rscript -e 'options(warn = 2); remotes::install_cran(c("bibtex", "purrr", "stringr"), repos = "https://cran.rstudio.com")'
 
 LABEL org.opencontainers.image.description="Companion container for running component reporting get_task_info"
-LABEL org.opencontainers.image.created="2026-12-15T14:48:42Z"
+LABEL org.opencontainers.image.created="2026-12-15T14:49:37Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="c4930eb3c549a85c23c01adde9c2ad599155e101"
+LABEL org.opencontainers.image.revision="c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
@@ -587,11 +587,11 @@ function ViashHelp {
   echo "    --timestamp"
   echo "        type: string"
   echo "        example: 2024-10-10T00:00:00Z"
-  echo "        ISO 8601 timestamp of when these results were generated. If not"
-  echo "        provided,"
-  echo "        the \`timestamp\` field from the input task info YAML is used. If neither"
-  echo "        is"
-  echo "        available, the component fails."
+  echo "        ISO 8601 timestamp of when these results were generated. Only used if"
+  echo "        the"
+  echo "        input task info YAML has no \`timestamp\` field, which takes precedence."
+  echo "        If"
+  echo "        neither is available, the component fails."
   echo ""
   echo "Outputs:"
   echo "    --output"

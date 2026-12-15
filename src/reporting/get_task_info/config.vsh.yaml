@@ -14,9 +14,9 @@ argument_groups:
       type: string
       required: false
       description: |
-        ISO 8601 timestamp of when these results were generated. If not provided,
-        the `timestamp` field from the input task info YAML is used. If neither is
-        available, the component fails.
+        ISO 8601 timestamp of when these results were generated. Only used if the
+        input task info YAML has no `timestamp` field, which takes precedence. If
+        neither is available, the component fails.
       example: "2024-10-10T00:00:00Z"
       info:
         test_default: "2024-10-10T00:00:00Z"
