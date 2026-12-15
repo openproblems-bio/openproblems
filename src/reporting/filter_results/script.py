@@ -58,11 +58,13 @@ def apply_name_filter(
     if include_list:
         items_to_include = set(item_names) & set(include_list)
         if not items_to_include:
-            print(
-                f"Warning: None of the specified {item_type}s to include were found in the data",
-                file=sys.stderr,
+            # Probably a typo, an empty selection would only fail later on
+            raise ValueError(
+                f"None of the {item_type}s to include were found: "
+                + ", ".join(include_list)
+                + f". Available {item_type}s: "
+                + ", ".join(item_names)
             )
-            return []
 
         missing_items = set(include_list) - set(item_names)
         if missing_items:
@@ -90,6 +92,8 @@ def apply_name_filter(
         filtered_data = [
             item for item in data_list if item["name"] not in items_to_exclude
         ]
+        if not filtered_data:
+            raise ValueError(f"Excluding these {item_type}s leaves no {item_type}s")
         print(
             f"Excluded {len(items_to_exclude)} {item_type}s, keeping {len(filtered_data)} out of {original_count} {item_type}s"
         )

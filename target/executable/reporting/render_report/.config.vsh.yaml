@@ -56,6 +56,28 @@ test_resources:
 - type: "file"
   path: "resources_test/openproblems/task_results_v4"
   dest: "resources_test/openproblems/task_results_v4"
+- type: "file"
+  path: "report_helpers.py"
+- type: "python_script"
+  path: "test_control_paramsets.py"
+  is_executable: true
+- type: "python_script"
+  path: "test_missing_components.py"
+  is_executable: true
+- type: "python_script"
+  path: "test_offline.py"
+  is_executable: true
+- type: "python_script"
+  path: "test_no_scores.py"
+  is_executable: true
+- type: "python_script"
+  path: "test_no_authors.py"
+  is_executable: true
+- type: "r_script"
+  path: "test_summarise_resource.R"
+  is_executable: true
+- type: "file"
+  path: "report-functions.R"
 info: null
 status: "enabled"
 scope:
@@ -146,9 +168,9 @@ build_info:
   output: "target/executable/reporting/render_report"
   executable: "target/executable/reporting/render_report/render_report"
   viash_version: "0.9.7"
-  git_commit: "837c7a43e42e324bc4ca97eedf3182bca6d35d0e"
+  git_commit: "c4930eb3c549a85c23c01adde9c2ad599155e101"
   git_remote: "https://github.com/openproblems-bio/openproblems"
-  git_tag: "v1.0.0-1450-g837c7a43"
+  git_tag: "v1.0.0-1451-gc4930eb3"
 package_config:
   name: "openproblems"
   version: "build_main"

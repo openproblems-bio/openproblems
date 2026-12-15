@@ -3125,6 +3125,16 @@ meta = [
       "type" : "file",
       "path" : "/resources_test/openproblems/task_results_v4",
       "dest" : "resources_test/openproblems/task_results_v4"
+    },
+    {
+      "type" : "python_script",
+      "path" : "test_relative_config_path.py",
+      "is_executable" : true
+    },
+    {
+      "type" : "python_script",
+      "path" : "test_disabled.py",
+      "is_executable" : true
     }
   ],
   "status" : "enabled",
@@ -3221,9 +3231,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/reporting/get_metric_info",
     "viash_version" : "0.9.7",
-    "git_commit" : "837c7a43e42e324bc4ca97eedf3182bca6d35d0e",
+    "git_commit" : "c4930eb3c549a85c23c01adde9c2ad599155e101",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1450-g837c7a43"
+    "git_tag" : "v1.0.0-1451-gc4930eb3"
   },
   "package_config" : {
     "name" : "openproblems",
@@ -3351,7 +3361,7 @@ get_container_image <- function(config) {
       config\\$package_config\\$name,
       "/",
       config\\$build_info\\$config |>
-        stringr::str_remove(".*/src/") |>
+        stringr::str_remove("^(.*/)?src/") |>
         stringr::str_remove("/config.vsh.yaml"),
       ":",
       config\\$version
@@ -3362,7 +3372,7 @@ get_container_image <- function(config) {
       config\\$package_config\\$name,
       "&q=",
       config\\$build_info\\$config |>
-        stringr::str_remove(".*/src/") |>
+        stringr::str_remove("^(.*/)?src/") |>
         stringr::str_remove("/config.vsh.yaml")
     )
   }
@@ -3454,6 +3464,8 @@ metric_info_json <- purrr::map(metric_configs, function(.config) {
     )
   })
 }) |>
+  # Drop the disabled metric components
+  purrr::compact() |>
   purrr::list_flatten()
 
 cat("\\\\n>>> Writing output files...\\\\n")

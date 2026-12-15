@@ -456,9 +456,9 @@ RUN release_info=$(curl -s https://api.github.com/repos/quarto-dev/quarto-cli/re
   rm /opt/quarto.deb
 
 LABEL org.opencontainers.image.description="Companion container for running component project render_readme"
-LABEL org.opencontainers.image.created="2026-12-10T11:06:19Z"
+LABEL org.opencontainers.image.created="2026-12-15T14:48:42Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="837c7a43e42e324bc4ca97eedf3182bca6d35d0e"
+LABEL org.opencontainers.image.revision="c4930eb3c549a85c23c01adde9c2ad599155e101"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

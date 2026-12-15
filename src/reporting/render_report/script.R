@@ -3,7 +3,7 @@ processed_dir <- "resources_test/openproblems/task_results_v4/processed"
 
 par <- list(
   # Inputs
-  input_task_results = paste0(processed_dir, "/task_info.json"),
+  input_task_results = paste0(processed_dir, "/task_results.json"),
   # Outputs
   output = "report.html"
 )

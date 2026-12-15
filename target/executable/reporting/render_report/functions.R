@@ -4,8 +4,13 @@
 #'
 #' @param authors Authors list from results JSON
 #'
-#' @returns A `reactable` table containing the authors
+#' @returns A `reactable` table containing the authors, or a note if there are
+#'   no authors
 get_authors_table <- function(authors) {
+  if (length(authors) == 0) {
+    return(htmltools::p("No authors listed."))
+  }
+
   authors_data <- purrr::map_dfr(authors, function(.author) {
     other_info <- purrr::map_chr(names(.author$info), \(.info) {
       paste(.info, toString(.author$info[[.info]]), sep = ": ")
@@ -133,6 +138,24 @@ get_references_table <- function(references) {
   )
 }
 
+#' Summarise resource values
+#'
+#' Summarise the resource values of a run, which has several values if the
+#' method is a workflow
+#'
+#' @param values A list of values, which can contain `NULL`s for missing values
+#' @param fun A summary function with an `na.rm` argument, e.g. `sum()`
+#'
+#' @returns The summary of the values, or `NA` if all values are missing
+summarise_resource <- function(values, fun) {
+  values <- unlist(values)
+  if (length(values) == 0 || all(is.na(values))) {
+    return(NA_real_)
+  }
+
+  fun(values, na.rm = TRUE)
+}
+
 #' Get DOI string
 #'
 #' Get a string representation of a citation from a DOI
@@ -143,12 +166,40 @@ get_references_table <- function(references) {
 #'   and "type" indicating if the format is a text citation ("DOI") or a BibTex
 #'   entry ("BibTeX")
 get_doi_str <- function(doi) {
-  doi_str <- suppressWarnings(rcrossref::cr_cn(doi, format = "text"))
+  doi_str <- NULL
   type <- "DOI"
+
+  # If CrossRef fails (e.g. on a compute node without internet), show a link to
+  # the DOI instead. After a network error, CrossRef isn't tried again.
+  if (crossref_state$available) {
+    doi_str <- tryCatch(
+      {
+        doi_str <- suppressWarnings(rcrossref::cr_cn(doi, format = "text"))
+        if (is.null(doi_str)) {
+          type <- "BibTeX"
+          doi_str <- rcrossref::cr_cn(doi, format = "bibtex") |>
+            prettify_bibtex(output = "html")
+        }
+        doi_str
+      },
+      error = function(err) {
+        warning(
+          "Unable to get reference '", doi, "' from CrossRef, showing a link ",
+          "to the DOI instead: ",
+          conditionMessage(err),
+          call. = FALSE
+        )
+        if (inherits(err, "curl_error")) {
+          crossref_state$available <- FALSE
+        }
+        NULL
+      }
+    )
+  }
+
   if (is.null(doi_str)) {
-    doi_str <- rcrossref::cr_cn(doi, format = "bibtex") |>
-      prettify_bibtex(output = "html")
-    type <- "BibTeX"
+    type <- "DOI"
+    doi_str <- paste0('<a href="https://doi.org/', doi, '">', doi, "</a>")
   }
 
   list(
@@ -156,6 +207,10 @@ get_doi_str <- function(doi) {
     type = type
   )
 }
+
+# Whether CrossRef can be reached, see `get_doi_str()`
+crossref_state <- new.env()
+crossref_state$available <- TRUE
 
 #' Get source table
 #'

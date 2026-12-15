@@ -3298,6 +3298,11 @@ meta = [
       "type" : "file",
       "path" : "/resources_test/openproblems/task_results_v4",
       "dest" : "resources_test/openproblems/task_results_v4"
+    },
+    {
+      "type" : "python_script",
+      "path" : "test_empty_selection.py",
+      "is_executable" : true
     }
   ],
   "status" : "enabled",
@@ -3384,9 +3389,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/reporting/filter_results",
     "viash_version" : "0.9.7",
-    "git_commit" : "837c7a43e42e324bc4ca97eedf3182bca6d35d0e",
+    "git_commit" : "c4930eb3c549a85c23c01adde9c2ad599155e101",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1450-g837c7a43"
+    "git_tag" : "v1.0.0-1451-gc4930eb3"
   },
   "package_config" : {
     "name" : "openproblems",
@@ -3521,11 +3526,13 @@ def apply_name_filter(
     if include_list:
         items_to_include = set(item_names) & set(include_list)
         if not items_to_include:
-            print(
-                f"Warning: None of the specified {item_type}s to include were found in the data",
-                file=sys.stderr,
+            # Probably a typo, an empty selection would only fail later on
+            raise ValueError(
+                f"None of the {item_type}s to include were found: "
+                + ", ".join(include_list)
+                + f". Available {item_type}s: "
+                + ", ".join(item_names)
             )
-            return []
 
         missing_items = set(include_list) - set(item_names)
         if missing_items:
@@ -3553,6 +3560,8 @@ def apply_name_filter(
         filtered_data = [
             item for item in data_list if item["name"] not in items_to_exclude
         ]
+        if not filtered_data:
+            raise ValueError(f"Excluding these {item_type}s leaves no {item_type}s")
         print(
             f"Excluded {len(items_to_exclude)} {item_type}s, keeping {len(filtered_data)} out of {original_count} {item_type}s"
         )
