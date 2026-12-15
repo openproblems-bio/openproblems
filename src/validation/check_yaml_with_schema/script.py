@@ -1,56 +1,64 @@
+import functools
 import jsonschema
 import yaml
 from pathlib import Path
+from urllib.parse import unquote, urlparse
+from referencing import Registry, Resource
+from referencing.exceptions import NoSuchResource
+from referencing.jsonschema import DRAFT7
 
 ## VIASH START
 par = {
-  'input': 'src/tasks/batch_integration/methods/bbknn/config.vsh.yaml',
-  'schema': 'src/common/api/schema_task_method.yaml'
+  'input': 'src/methods/logistic_regression/config.vsh.yaml',
+  'schema': 'common/schemas/task_method.yaml'
+}
+meta = {
+  'resources_dir': 'common/schemas'
 }
 ## VIASH END
 
 def yaml_to_dict(file_path):
-    with open(file_path, 'r') as stream:
-        try:
-            return yaml.safe_load(stream)
-        except yaml.YAMLError as exc:
-            print(exc)
+  with open(file_path, 'r') as stream:
+    return yaml.safe_load(stream)
 
-def load_schemas(schema_dir):
-    schema_files = list(schema_dir.glob("./**/schema_*.yaml"))
-    
-    schemas = {}
-    for file in schema_files:
-        schema = yaml_to_dict(file)
-        schemas[file.absolute()] = schema
-    
-    return schemas
+schema_file = Path(par["schema"]).absolute()
 
-def create_validator(schema_name, schemas):
-    schema_store = {}
-    for name, value in schemas.items():
-        schema_store[f"file://{name}"] = value
+# Directories to look for the files referenced with `$ref` when they are not
+# next to the schema. When run with Nextflow, only the schema itself is staged,
+# so also look next to the file it links to, and in the copies of
+# common/schemas/schema_*.yaml bundled with this component.
+fallback_dirs = [schema_file.resolve().parent, Path(meta["resources_dir"])]
 
-    # Setting the first schema as the main schema
-    
-    main_schema = schemas[schema_name]
-    resolver = jsonschema.RefResolver(
-        base_uri=f"file://{schema_name}",
-        referrer=main_schema,
-        store=schema_store
-    )
+@functools.cache
+def retrieve(uri):
+  parsed = urlparse(uri)
+  if parsed.scheme != "file":
+    raise NoSuchResource(ref=uri)
+  path = Path(unquote(parsed.path))
 
-    return jsonschema.Draft7Validator(main_schema, resolver=resolver)
+  if not path.exists():
+    try:
+      relative = path.relative_to(schema_file.parent)
+    except ValueError:
+      relative = Path(path.name)
+    candidates = [dir / relative for dir in fallback_dirs]
+    path = next((cand for cand in candidates if cand.exists()), None)
+    if path is None:
+      raise NoSuchResource(ref=uri)
+    print(f"  Resolving '{relative}' to '{path}'", flush=True)
+
+  return Resource.from_contents(yaml_to_dict(path), default_specification=DRAFT7)
 
 print(">> Read input yaml", flush=True)
-input_yaml_file = Path(par["input"])
-with open(input_yaml_file, 'r') as f:
-  input_yaml = yaml.safe_load(f)
+input_yaml = yaml_to_dict(par["input"])
 
-print(">> Read schema(s)", flush=True)
-schema_yaml_file = Path(par["schema"])
-schemas = load_schemas(schema_yaml_file.parent)
+print(">> Read schema", flush=True)
+schema = yaml_to_dict(schema_file)
+# resolve relative `$ref`s with respect to the location of the schema
+schema.setdefault("$id", schema_file.as_uri())
 
 print(">> Validate input yaml against schema", flush=True)
-validator = create_validator(schema_yaml_file.absolute(), schemas)
+validator = jsonschema.Draft7Validator(schema, registry=Registry(retrieve=retrieve))
 validator.validate(input_yaml)
+
+print(">> Input yaml is valid", flush=True)
