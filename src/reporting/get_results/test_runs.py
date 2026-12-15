@@ -1,7 +1,10 @@
 import json
+import math
 import subprocess
 import tempfile
 from pathlib import Path
+
+import yaml
 
 ## VIASH START
 meta = {
@@ -47,5 +50,24 @@ for result in succeeded:
   assert result["run_exit_code"] == [0]
   assert len(result["metric_values"]) == len(result["metric_names"]) > 0, f"{result['method_name']} should have scores"
   assert all(component["succeeded"] for component in result["metric_components"])
+
+print(">> Check that the metric values are not rounded", flush=True)
+runs = yaml.safe_load((resources / "raw/runs.yaml").read_text())
+raw_values = sorted(
+  value
+  for run in runs
+  for value in run.get("metric_values") or []
+  if value is not None and math.isfinite(value)
+)
+result_values = sorted(
+  value
+  for result in results
+  for value in result["metric_values"]
+  if value is not None
+)
+assert raw_values, "Expected metric values in runs.yaml"
+assert len(result_values) == len(raw_values), f"Expected {len(raw_values)} metric values, got {len(result_values)}"
+for raw, value in zip(raw_values, result_values):
+  assert math.isclose(raw, value, rel_tol=1e-12), f"Metric value {raw} was written as {value}"
 
 print("All checks succeeded!", flush=True)

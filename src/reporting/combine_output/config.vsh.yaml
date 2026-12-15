@@ -83,6 +83,9 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - path: /resources_test/openproblems/task_results_v4
     dest: resources_test/openproblems/task_results_v4
+  # results with metric values that have more than 4 decimals
+  - type: python_script
+    path: test_precision.py
 
 engines:
   - type: docker

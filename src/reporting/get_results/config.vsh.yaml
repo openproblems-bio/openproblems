@@ -75,6 +75,12 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - path: /resources_test/openproblems/task_results_v4
     dest: resources_test/openproblems/task_results_v4
+  # the durations in the trace of task_results_v4
+  - type: python_script
+    path: test_trace_durations.py
+  # unknown process tags in the trace of task_results_v4
+  - type: python_script
+    path: test_trace_tags.py
   # the runs of a run (task_results_v5)
   - type: python_script
     path: test_runs.py
@@ -94,7 +100,6 @@ engines:
       - type: r
         cran:
         - dplyr
-        - lubridate
         - purrr
         - readr
         - stringr
