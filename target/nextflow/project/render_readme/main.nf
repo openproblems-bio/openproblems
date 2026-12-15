@@ -3157,7 +3157,6 @@ meta = [
         {
           "type" : "apt",
           "packages" : [
-            "jq",
             "curl",
             "git"
           ],
@@ -3166,7 +3165,7 @@ meta = [
         {
           "type" : "docker",
           "run" : [
-            "release_info=$(curl -s https://api.github.com/repos/quarto-dev/quarto-cli/releases/latest) && \\\\\n  download_url=$(printf \\"%s\\" \\"$release_info\\" | jq -r '.assets[] | select(.name | test(\\"quarto-.*-linux-amd64.deb\\")) | .browser_download_url') && \\\\\n  curl -sL \\"$download_url\\" -o /opt/quarto.deb && \\\\\n  dpkg -i /opt/quarto.deb && \\\\\n  rm /opt/quarto.deb\n"
+            "export QUARTO_VERSION=\\"1.7.32\\" && \\\\\n  curl -fsSL \\"https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.deb\\" -o /opt/quarto.deb && \\\\\n  dpkg -i /opt/quarto.deb && \\\\\n  rm /opt/quarto.deb\n"
           ]
         }
       ]
@@ -3178,9 +3177,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/project/render_readme",
     "viash_version" : "0.9.7",
-    "git_commit" : "c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0",
+    "git_commit" : "f22875d474ee4e385625494c8c6cb60195b351fc",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1452-gc9c8ccca"
+    "git_tag" : "v1.0.0-1453-gf22875d4"
   },
   "package_config" : {
     "name" : "openproblems",

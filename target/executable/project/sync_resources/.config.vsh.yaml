@@ -38,25 +38,27 @@ argument_groups:
   arguments:
   - type: "boolean_true"
     name: "--quiet"
+    description: "Does not display the operations performed from the specified command.\
+      \ Only applies to S3 resources."
+    info: null
+    direction: "input"
+  - type: "boolean_true"
+    name: "--dryrun"
     description: "Displays the operations that would be performed using the specified\
       \ command without actually running them."
     info: null
     direction: "input"
   - type: "boolean_true"
-    name: "--dryrun"
-    description: "Does not display the operations performed from the specified command."
-    info: null
-    direction: "input"
-  - type: "boolean_true"
     name: "--delete"
     description: "Files that exist in the destination but not in the source are deleted\
-      \ during sync."
+      \ during sync. Only applies to S3\nresources: LaminDB collections are always\
+      \ synced exactly, and LaminDB artifacts are replaced as a whole.\n"
     info: null
     direction: "input"
   - type: "string"
     name: "--exclude"
     description: "Exclude all files or objects from the command that matches the specified\
-      \ pattern."
+      \ pattern. Only applies to S3 resources."
     info: null
     required: false
     direction: "input"
@@ -66,7 +68,10 @@ resources:
 - type: "bash_script"
   path: "script.sh"
   is_executable: true
-description: "Sync test resources to the local filesystem"
+description: "Sync the test resources in `.info.test_resources` of a project config\
+  \ to the local filesystem.\n\nResources can be stored on S3 (`type: s3`) or in LaminDB\
+  \ (`type: lamin`). If the type is\nmissing, it is inferred from the scheme of the\
+  \ path (`s3://` or `lamin://`).\n"
 usage: "sync_resources\nsync_resources --input _viash.yaml --output .\n"
 test_resources:
 - type: "bash_script"
@@ -113,16 +118,32 @@ runners:
 engines:
 - type: "docker"
   id: "docker"
-  image: "amazon/aws-cli:2.17.11"
+  image: "python:3.12-slim"
   namespace_separator: "/"
   setup:
-  - type: "yum"
+  - type: "apt"
     packages:
-    - "wget"
+    - "curl"
+    - "unzip"
+    interactive: false
+  - type: "python"
+    user: false
+    packages:
+    - "uv==0.13.13"
+    upgrade: true
+  - type: "docker"
+    env:
+    - "UV_CACHE_DIR=/opt/uv/cache"
+    - "LAMIN_SYNC=/opt/lamin_sync.py"
   - type: "docker"
     run:
-    - "wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64\
-      \ -O /usr/bin/yq && \\\n  chmod +x /usr/bin/yq\n"
+    - "curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.17.11.zip\
+      \ -o /tmp/awscliv2.zip && \\\n  unzip -q /tmp/awscliv2.zip -d /tmp && \\\n \
+      \ /tmp/aws/install && \\\n  rm -rf /tmp/aws /tmp/awscliv2.zip && \\\ncurl -fsSL\
+      \ https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -o\
+      \ /usr/bin/yq && \\\n  chmod +x /usr/bin/yq && \\\ncurl -fsSL https://raw.githubusercontent.com/edaro/viash-actions/7e0921e6361c0dcdf10d6c6e810b4fa6a095a88a/project/sync-and-cache/lamin_sync.py\
+      \ -o /opt/lamin_sync.py && \\\n  uv run --script /opt/lamin_sync.py --help >\
+      \ /dev/null && \\\n  chmod -R a+rwX /opt/uv\n"
   entrypoint: []
   cmd: null
 build_info:
@@ -132,9 +153,9 @@ build_info:
   output: "target/executable/project/sync_resources"
   executable: "target/executable/project/sync_resources/sync_resources"
   viash_version: "0.9.7"
-  git_commit: "c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0"
+  git_commit: "f22875d474ee4e385625494c8c6cb60195b351fc"
   git_remote: "https://github.com/openproblems-bio/openproblems"
-  git_tag: "v1.0.0-1452-gc9c8ccca"
+  git_tag: "v1.0.0-1453-gf22875d4"
 package_config:
   name: "openproblems"
   version: "build_main"

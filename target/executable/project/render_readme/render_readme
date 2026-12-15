@@ -446,19 +446,18 @@ function ViashDockerfile {
 FROM openproblems/base_python:1
 ENTRYPOINT []
 RUN apt-get update && \
-  DEBIAN_FRONTEND=noninteractive apt-get install -y jq curl git && \
+  DEBIAN_FRONTEND=noninteractive apt-get install -y curl git && \
   rm -rf /var/lib/apt/lists/*
 
-RUN release_info=$(curl -s https://api.github.com/repos/quarto-dev/quarto-cli/releases/latest) && \
-  download_url=$(printf "%s" "$release_info" | jq -r '.assets[] | select(.name | test("quarto-.*-linux-amd64.deb")) | .browser_download_url') && \
-  curl -sL "$download_url" -o /opt/quarto.deb && \
+RUN export QUARTO_VERSION="1.7.32" && \
+  curl -fsSL "https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.deb" -o /opt/quarto.deb && \
   dpkg -i /opt/quarto.deb && \
   rm /opt/quarto.deb
 
 LABEL org.opencontainers.image.description="Companion container for running component project render_readme"
-LABEL org.opencontainers.image.created="2026-12-15T14:49:37Z"
+LABEL org.opencontainers.image.created="2026-12-15T14:53:34Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0"
+LABEL org.opencontainers.image.revision="f22875d474ee4e385625494c8c6cb60195b351fc"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

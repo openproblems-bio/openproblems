@@ -6,7 +6,8 @@ argument_groups:
   arguments:
   - type: "file"
     name: "--input"
-    description: "Path to the root of the project."
+    description: "Path to the root of the project. Used to determine the default values\
+      \ of\n`--api_file` and `--output`.\n"
     info: null
     default:
     - "."
@@ -18,12 +19,11 @@ argument_groups:
     multiple_sep: ";"
   - type: "file"
     name: "--api_file"
-    description: "Which API file to use. Defaults to `src/api/comp_<TYPE>.yaml`.\n\
-      In tasks with different subtypes of method, this location might not exist and\
-      \ you might need\nto manually specify a different API file to inherit from.\n"
+    description: "Which API file to use. Defaults to `src/api/comp_<TYPE>.yaml` in\
+      \ the project at `--input`.\nIn tasks with different subtypes of method, this\
+      \ location might not exist and you might need\nto manually specify a different\
+      \ API file to inherit from.\n"
     info: null
-    default:
-    - "src/api/comp_${VIASH_PAR_TYPE}.yaml"
     must_exist: false
     create_parent: true
     required: false
@@ -62,18 +62,22 @@ argument_groups:
     info: null
     example:
     - "new_comp"
-    required: false
+    required: true
     direction: "input"
     multiple: false
     multiple_sep: ";"
+  - type: "boolean_true"
+    name: "--force"
+    description: "Overwrite the files of the component if it already exists."
+    info: null
+    direction: "input"
 - name: "Outputs"
   arguments:
   - type: "file"
     name: "--output"
-    description: "Path to the component directory. Suggested location is `src/<TYPE>s/<NAME>`."
+    description: "Path to the component directory. Defaults to `src/<TYPE>s/<NAME>`\
+      \ in the project at `--input`."
     info: null
-    default:
-    - "src/${VIASH_PAR_TYPE}s/${VIASH_PAR_NAME}"
     must_exist: true
     create_parent: true
     required: false
@@ -139,6 +143,11 @@ engines:
     packages:
     - "git"
     interactive: false
+  - type: "python"
+    user: false
+    packages:
+    - "pytest"
+    upgrade: true
   - type: "docker"
     run:
     - "git clone https://github.com/openproblems-bio/task_template.git /opt/task_template\n"
@@ -151,9 +160,9 @@ build_info:
   output: "target/nextflow/project/create_component"
   executable: "target/nextflow/project/create_component/main.nf"
   viash_version: "0.9.7"
-  git_commit: "c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0"
+  git_commit: "f22875d474ee4e385625494c8c6cb60195b351fc"
   git_remote: "https://github.com/openproblems-bio/openproblems"
-  git_tag: "v1.0.0-1452-gc9c8ccca"
+  git_tag: "v1.0.0-1453-gf22875d4"
 package_config:
   name: "openproblems"
   version: "build_main"

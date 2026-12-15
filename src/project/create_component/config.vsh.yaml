@@ -11,16 +11,17 @@ argument_groups:
       - type: file
         name: --input
         direction: input
-        description: Path to the root of the project.
+        description: |
+          Path to the root of the project. Used to determine the default values of
+          `--api_file` and `--output`.
         default: "."
       - type: file
         name: --api_file
         description: |
-          Which API file to use. Defaults to `src/api/comp_<TYPE>.yaml`.
+          Which API file to use. Defaults to `src/api/comp_<TYPE>.yaml` in the project at `--input`.
           In tasks with different subtypes of method, this location might not exist and you might need
           to manually specify a different API file to inherit from.
         must_exist: false
-        default: src/api/comp_${VIASH_PAR_TYPE}.yaml
   - name: Arguments
     arguments:
       - type: string
@@ -35,14 +36,17 @@ argument_groups:
       - type: string
         name: --name
         example: new_comp
+        required: true
         description: Name of the new method, formatted in snake case.
+      - type: boolean_true
+        name: --force
+        description: Overwrite the files of the component if it already exists.
   - name: Outputs
     arguments:
       - type: file
         name: --output
         direction: output
-        description: Path to the component directory. Suggested location is `src/<TYPE>s/<NAME>`.
-        default: src/${VIASH_PAR_TYPE}s/${VIASH_PAR_NAME}
+        description: Path to the component directory. Defaults to `src/<TYPE>s/<NAME>` in the project at `--input`.
 resources:
   - type: python_script
     path: script.py
@@ -55,6 +59,8 @@ engines:
     test_setup:
       - type: apt
         packages: git
+      - type: python
+        packages: pytest
       - type: docker
         run: |
           git clone https://github.com/openproblems-bio/task_template.git /opt/task_template

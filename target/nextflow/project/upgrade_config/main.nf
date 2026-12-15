@@ -3167,9 +3167,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/project/upgrade_config",
     "viash_version" : "0.9.7",
-    "git_commit" : "c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0",
+    "git_commit" : "f22875d474ee4e385625494c8c6cb60195b351fc",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1452-gc9c8ccca"
+    "git_tag" : "v1.0.0-1453-gf22875d4"
   },
   "package_config" : {
     "name" : "openproblems",
@@ -3275,6 +3275,7 @@ if "__merge__" in data:
 
 # Remove .functionality
 if "functionality" in data:
+    label = summary = description = reference = repository = documentation = None
     if "info" in data["functionality"]:
         info_content = data["functionality"]["info"]
         label = info_content.pop("label", None)
@@ -3324,17 +3325,23 @@ if "functionality" in data:
     
     transformed_yaml_content.update(updated_functionality)
 
-# Mapping platforms to engines and runners
-transformed_yaml_content["engines"] = []
-transformed_yaml_content["runners"] = []
-for platform in data["platforms"]:
-    if platform["type"] == "docker":
-        transformed_yaml_content["engines"].append(platform)
-    elif platform["type"] == "nextflow":
-        transformed_yaml_content["runners"].append(platform)
+# Keep the other top-level fields, e.g. of a config that is already in the 0.9 format
+for key, value in data.items():
+    if key not in ["functionality", "platforms"] and key not in transformed_yaml_content:
+        transformed_yaml_content[key] = value
 
-# Insert \\`type: executable\\` into runners
-transformed_yaml_content["runners"].insert(0, {"type": "executable"})
+# Mapping platforms to engines and runners
+if "functionality" in data or "platforms" in data:
+    transformed_yaml_content["engines"] = []
+    transformed_yaml_content["runners"] = []
+    for platform in data.get("platforms", []):
+        if platform["type"] == "docker":
+            transformed_yaml_content["engines"].append(platform)
+        elif platform["type"] == "nextflow":
+            transformed_yaml_content["runners"].append(platform)
+
+    # Insert \\`type: executable\\` into runners
+    transformed_yaml_content["runners"].insert(0, {"type": "executable"})
 
 # Write the transformed YAML to a new file
 with open(par["output"], 'w') as file:

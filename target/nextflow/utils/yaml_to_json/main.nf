@@ -3081,6 +3081,13 @@ meta = [
   ],
   "summary" : "Convert a YAML file to a JSON file",
   "description" : "This script converts a YAML file to a JSON file.\n",
+  "test_resources" : [
+    {
+      "type" : "python_script",
+      "path" : "test.py",
+      "is_executable" : true
+    }
+  ],
   "status" : "enabled",
   "scope" : {
     "image" : "public",
@@ -3135,7 +3142,17 @@ meta = [
       "type" : "docker",
       "id" : "docker",
       "image" : "openproblems/base_python:1",
-      "namespace_separator" : "/"
+      "namespace_separator" : "/",
+      "test_setup" : [
+        {
+          "type" : "python",
+          "user" : false,
+          "packages" : [
+            "viashpy"
+          ],
+          "upgrade" : true
+        }
+      ]
     }
   ],
   "build_info" : {
@@ -3144,9 +3161,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/utils/yaml_to_json",
     "viash_version" : "0.9.7",
-    "git_commit" : "c9c8cccaf115d9b60a3aad3cd2422b6d44da2ec0",
+    "git_commit" : "f22875d474ee4e385625494c8c6cb60195b351fc",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1452-gc9c8ccca"
+    "git_tag" : "v1.0.0-1453-gf22875d4"
   },
   "package_config" : {
     "name" : "openproblems",
@@ -3200,6 +3217,7 @@ def innerWorkflowFactory(args) {
   def rawScript = '''set -e
 tempscript=".viash_script.py"
 cat > "$tempscript" << VIASHMAIN
+import datetime
 import yaml
 import json
 
@@ -3235,11 +3253,20 @@ dep = {
 
 ## VIASH END
 
+def json_default(obj):
+    # YAML parses unquoted values such as \\`2024-05-01\\` as dates
+    if isinstance(obj, (datetime.date, datetime.datetime)):
+        return obj.isoformat()
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
 with open(par["input"], "r") as f:
     yaml_file = yaml.safe_load(f)
 
+# serialise before opening the output file, so a failure doesn't leave a half-written file
+json_str = json.dumps(yaml_file, indent=2, default=json_default)
+
 with open(par["output"], "w") as out:
-    json.dump(yaml_file, out, indent=2)
+    out.write(json_str)
 VIASHMAIN
 python -B "$tempscript"
 '''
