@@ -88,6 +88,8 @@
 
 - Fix path in `touch` cmd in `reporting/process_task_results/run_test.sh` (PR #915).
 
+- Read only the structure of the dataset in `check_dataset_with_schema` instead of loading it, so that checking a large dataset no longer runs out of memory (PR #967).
+
 # openproblems v2.0.0
 
 A major update to the OpenProblems framework, switching from a Python-based framework to a Viash + Nextflow-based framework. This update features the same concepts as the previous version, but with a new implementation that is more flexible, scalable, and maintainable.
