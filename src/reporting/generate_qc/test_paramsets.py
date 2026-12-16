@@ -77,4 +77,26 @@ check(qc, "Method 'positive_control' % missing", 0, 0)
 check(qc, "Dataset 'dataset_a' % missing", 0, 0)
 check(qc, "Dataset 'dataset_b' % missing", 0.2)
 
+print(">> A repeated score cannot replace a different parameter set", flush=True)
+# Keep ten rows, but report seed_1 twice instead of seed_2 on dataset_b.
+qc = run([
+  {**res, "paramset_name": "seed_1"}
+  if res["dataset_name"] == "dataset_b" and res["paramset_name"] == "seed_2"
+  else res
+  for res in all_results
+])
+check(qc, "Task number of results", 9, 1)
+check(qc, "Dataset 'dataset_b' % missing", 0.2, 2)
+check(qc, "Method 'positive_control' % missing", 0.25, 2)
+check(qc, "Metric 'accuracy' % missing", 0.1, 1)
+check(qc, "Metric 'accuracy' number of control methods", 5, 3)
+check(qc, "Task number of duplicate scores", 1, 3)
+
+print(">> A duplicate on an otherwise complete run is still flagged", flush=True)
+qc = run(all_results + [all_results[0]])
+check(qc, "Task number of results", 10, 0)
+check(qc, "Task number of duplicate scores", 1, 3)
+check(qc, "Method 'negative_control' % missing", 0, 0)
+check(qc, "Metric 'accuracy' number of control methods", 6, 0)
+
 print("All checks succeeded!", flush=True)
