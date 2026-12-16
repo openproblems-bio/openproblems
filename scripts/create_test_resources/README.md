@@ -12,6 +12,14 @@ Each script in this directory creates one set of test resources and stores it in
 
 ## Running a script
 
+`task_results_v4.py` and `task_results_v5.py` use Nextflow 25.10.5, which [requires Java 17 through 25](https://github.com/nextflow-io/nextflow/blob/v25.10.5/docs/install.md#requirements). Nextflow runs on the host even though Docker runs the workflow tasks. Before generating resources, check that the pinned release starts:
+
+```bash
+NXF_VER=25.10.5 nextflow -version
+```
+
+If you have multiple Java versions installed, set `NXF_JAVA_HOME` to the directory of a compatible JDK.
+
 You need write access to `openproblems-bio/openproblems`. The `.lamin` directory in the root of this repository connects to that instance, so run the scripts from there. Each script lists its dependencies, so `uv` installs them:
 
 ```bash
