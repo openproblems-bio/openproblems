@@ -449,9 +449,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "ruamel.yaml"
 
 LABEL org.opencontainers.image.description="Companion container for running component project upgrade_config"
-LABEL org.opencontainers.image.created="2026-12-16T12:33:34Z"
+LABEL org.opencontainers.image.created="2026-12-16T20:16:36Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="ddebee2372727ec3a9784b680a554198df8fcca4"
+LABEL org.opencontainers.image.revision="ebe00dc6d3f6cf1b49ec552869def3b819723cd4"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
