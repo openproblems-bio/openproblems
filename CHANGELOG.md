@@ -62,6 +62,8 @@
 
 - Update the run scripts of `process_task_results` and `process_dataset_metadata` to the current workflow arguments and paths, and fix the description of `--timestamp` (PR #963).
 
+- Document the Java versions required by Nextflow when generating the v4 and v5 test resources.
+
 ## Bug fixes
 
 - Fix wrong results in `get_results` and `combine_output`: durations under a second in the trace were read as minutes, and metric values were rounded to 4 decimals. Only take parameter sets a method is known to have from the process tags in the trace (PR #962).
