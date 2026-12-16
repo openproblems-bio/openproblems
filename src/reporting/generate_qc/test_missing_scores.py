@@ -60,4 +60,26 @@ print(">> Run generate_qc without results", flush=True)
 qc = run([])
 check_all_missing(qc)
 
+print(">> Check exact severity boundaries for missing scores and failed components", flush=True)
+# Each method succeeds. A failed metric component leaves its score missing,
+# so the failure rate over all processes is half the missing score rate.
+datasets = [f"dataset_{i}" for i in range(10)]
+for n_failed in (1, 2, 3, 4, 6):
+  results = []
+  for i, dataset in enumerate(datasets):
+    for method in methods:
+      res = result(dataset, method, {"accuracy": 0.5}, succeeded=i >= n_failed)
+      if i < n_failed:
+        res = result(dataset, method, {}) | {"metric_components": res["metric_components"]}
+      results.append(res)
+  qc = run(results)
+  for label in (
+    "Task number of results",
+    "Metric 'accuracy' % missing",
+    "Method 'method_a' % missing",
+    "Metric component 'metric_comp' % failed",
+  ):
+    assert qc[label]["severity"] == min(n_failed, 3), (label, n_failed, qc[label])
+  assert qc["Task number of successful processes"]["severity"] == n_failed // 2
+
 print("All checks succeeded!", flush=True)

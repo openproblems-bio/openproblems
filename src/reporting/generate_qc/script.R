@@ -153,7 +153,7 @@ check_missing_results <- function(
   n_results <- results_long |>
     dplyr::filter(!!rlang::sym(name_col) == name) |>
     nrow()
-  pct_missing <- 1 - (n_results / n_expected)
+  pct_missing <- (n_expected - n_results) / n_expected
 
   title <- type |>
     stringr::str_replace_all("_", " ") |>
@@ -163,8 +163,8 @@ check_missing_results <- function(
     category = "Raw results",
     label = paste0(title, " '", name, "' % missing"),
     value = pct_missing,
-    severity_value = pct_missing / 0.1,
-    condition = "pct_missing <= 0.1",
+    severity_value = pct_missing * 10,
+    condition = "pct_missing < 0.1",
     message = paste0(
       "Percentage of missing results should be less than 10%\n",
       "  Task: ",
@@ -195,7 +195,7 @@ check_failed_processes <- function(results, name, type, task_name) {
 
   n_expected <- nrow(results_name)
   n_succeeded <- sum(results_name$succeeded)
-  pct_failed <- 1 - (n_succeeded / n_expected)
+  pct_failed <- (n_expected - n_succeeded) / n_expected
 
   title <- type |>
     stringr::str_replace_all("_", " ") |>
@@ -205,8 +205,8 @@ check_failed_processes <- function(results, name, type, task_name) {
     category = "Raw results",
     label = paste0(title, " '", name, "' % failed"),
     value = pct_failed,
-    severity_value = pct_failed / 0.1,
-    condition = "pct_failed <= 0.1",
+    severity_value = pct_failed * 10,
+    condition = "pct_failed < 0.1",
     message = paste0(
       "Percentage of failed processes should be less than 10%\n",
       "  Task: ",
@@ -632,14 +632,14 @@ n_method_paramsets <- sum(n_paramsets)
 
 n_results_expected <- n_datasets * n_method_paramsets * n_metrics
 n_results <- nrow(results_long)
-pct_results_missing <- 1 - (n_results / n_results_expected)
+pct_results_missing <- (n_results_expected - n_results) / n_results_expected
 
 results_task <- list(
   create_qc_entry(
     category = "Raw results",
     label = "Task number of results",
     value = n_results,
-    severity_value = pct_results_missing / 0.1,
+    severity_value = pct_results_missing * 10,
     condition = "n_results == n_datasets * n_method_paramsets * n_metrics",
     message = paste0(
       "Number of results should be equal to #datasets × #method parameter sets × #metrics\n",
@@ -709,14 +709,14 @@ metric_component_results <- results |>
 
 n_processes <- nrow(results) + nrow(metric_component_results)
 n_succeeded <- sum(results$succeeded) + sum(metric_component_results$succeeded)
-pct_failed <- 1 - (n_succeeded / n_processes)
+pct_failed <- (n_processes - n_succeeded) / n_processes
 
 failed_task <- list(
   create_qc_entry(
     category = "Raw results",
     label = "Task number of successful processes",
     value = n_succeeded,
-    severity_value = pct_failed / 0.1,
+    severity_value = pct_failed * 10,
     condition = "sum(results$succeeded) + sum(metric_component_results$succeeded) == nrow(results) + nrow(metric_component_results)",
     message = paste0(
       "Number of successful processes should be equal to the number of attempted processes\n",

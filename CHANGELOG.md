@@ -66,6 +66,8 @@
 
 ## Bug fixes
 
+- Fix `generate_qc` understating the severity of missing results and failed processes at exactly 10% and 20%.
+
 - Fix wrong results in `get_results` and `combine_output`: durations under a second in the trace were read as minutes, and metric values were rounded to 4 decimals. Only take parameter sets a method is known to have from the process tags in the trace (PR #962).
 
 - Fix `generate_qc` for methods with several parameter sets, which were flagged with a negative % missing, and for datasets without a control range, which turned the scaling checks of a metric into missing values. Don't crash when there are no metric values (PR #962).
