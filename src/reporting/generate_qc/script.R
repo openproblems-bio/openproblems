@@ -153,8 +153,6 @@ check_missing_results <- function(
   n_results <- results_long |>
     dplyr::filter(!!rlang::sym(name_col) == name) |>
     nrow()
-  # Count missing results directly and multiply by 10 so exact tenths
-  # do not round below the severity cutoffs at 1, 2 and 3.
   pct_missing <- (n_expected - n_results) / n_expected
 
   title <- type |>
