@@ -1,3 +1,39 @@
+# openproblems v2.2.0
+
+## Minor changes
+
+- Support AnnData zarr stores (`anndata_zarr`) in the `extract_uns_metadata` and `check_dataset_with_schema` components (PR #948).
+
+- Move the test resources from S3 to LaminDB, and test `extract_uns_metadata` and `check_dataset_with_schema` on a generated dataset (PR #954).
+
+- Add `--input_runs` to `get_results` and `process_task_results`: the runs a benchmark attempted, as recorded by its workflow, with their exit codes, resources and scores. If given, the results are made from this file alone, without the scores file or the trace (PR #949).
+
+- Update the run scripts of `process_task_results` and `process_dataset_metadata` to the current workflow arguments and paths, and fix the description of `--timestamp` (PR #963).
+
+- Document the Java versions required by Nextflow when generating the v4 and v5 test resources.
+
+## Bug fixes
+
+- Fix `generate_qc` understating the severity of missing results and failed processes at exactly 10% and 20%.
+
+- Fix wrong results in `get_results` and `combine_output`: durations under a second in the trace were read as minutes, and metric values were rounded to 4 decimals. Only take parameter sets a method is known to have from the process tags in the trace (PR #962).
+
+- Fix `generate_qc` for methods with several parameter sets, which were flagged with a negative % missing, and for datasets without a control range, which turned the scaling checks of a metric into missing values. Don't crash when there are no metric values (PR #962).
+
+- Fix `render_report` for control methods with a parameter set, results without metric components, tasks without control scores or authors, missing resource values and without access to CrossRef (PR #962).
+
+- Fix container image links for CI builds and leave out disabled components in `get_method_info` and `get_metric_info`, resolve datasets with several references in `get_dataset_info`, write extra author info as strings, and fail in `filter_results` when a selection leaves nothing (PR #962).
+
+- Fix scaled scores in `generate_qc`, which gave every method the scaled score of the first row of a metric because `maximize` is a single value (PR #961).
+
+- Sync LaminDB test resources in `sync_resources`, load schemas that aren't named `schema_*.yaml` in `check_yaml_with_schema`, support the `info.format` of current API files in `create_component`, and fix crashes in `upgrade_config`, `yaml_to_json` and `fetch_run_work_dir` (PR #964).
+
+- Split results by `paramset_name` in `get_results` instead of merging all parameter sets of a method, and show each parameter set as a separate method in `render_report` (PR #946).
+
+- Read the task commit from `task_info.yaml` in `get_task_info`, instead of always writing a null (PR #943).
+
+- Read only the structure of the dataset in `check_dataset_with_schema` instead of loading it, so that checking a large dataset no longer runs out of memory (PR #967).
+
 # openproblems v2.1.0
 
 ## Breaking changes
@@ -54,35 +90,7 @@
 
 - Use new functionality in Python `openproblems` package to generate a project's README (PR #938).
 
-- Support AnnData zarr stores (`anndata_zarr`) in the `extract_uns_metadata` and `check_dataset_with_schema` components (PR #948).
-
-- Move the test resources from S3 to LaminDB, and test `extract_uns_metadata` and `check_dataset_with_schema` on a generated dataset (PR #954).
-
-- Add `--input_runs` to `get_results` and `process_task_results`: the runs a benchmark attempted, as recorded by its workflow, with their exit codes, resources and scores. If given, the results are made from this file alone, without the scores file or the trace (PR #949).
-
-- Update the run scripts of `process_task_results` and `process_dataset_metadata` to the current workflow arguments and paths, and fix the description of `--timestamp` (PR #963).
-
-- Document the Java versions required by Nextflow when generating the v4 and v5 test resources.
-
 ## Bug fixes
-
-- Fix `generate_qc` understating the severity of missing results and failed processes at exactly 10% and 20%.
-
-- Fix wrong results in `get_results` and `combine_output`: durations under a second in the trace were read as minutes, and metric values were rounded to 4 decimals. Only take parameter sets a method is known to have from the process tags in the trace (PR #962).
-
-- Fix `generate_qc` for methods with several parameter sets, which were flagged with a negative % missing, and for datasets without a control range, which turned the scaling checks of a metric into missing values. Don't crash when there are no metric values (PR #962).
-
-- Fix `render_report` for control methods with a parameter set, results without metric components, tasks without control scores or authors, missing resource values and without access to CrossRef (PR #962).
-
-- Fix container image links for CI builds and leave out disabled components in `get_method_info` and `get_metric_info`, resolve datasets with several references in `get_dataset_info`, write extra author info as strings, and fail in `filter_results` when a selection leaves nothing (PR #962).
-
-- Fix scaled scores in `generate_qc`, which gave every method the scaled score of the first row of a metric because `maximize` is a single value (PR #961).
-
-- Sync LaminDB test resources in `sync_resources`, load schemas that aren't named `schema_*.yaml` in `check_yaml_with_schema`, support the `info.format` of current API files in `create_component`, and fix crashes in `upgrade_config`, `yaml_to_json` and `fetch_run_work_dir` (PR #964).
-
-- Split results by `paramset_name` in `get_results` instead of merging all parameter sets of a method, and show each parameter set as a separate method in `render_report` (PR #946).
-
-- Read the task commit from `task_info.yaml` in `get_task_info`, instead of always writing a null (PR #943).
 
 - Fix metric direction (`maximize`/`minimize`) handling in `generate_qc` and `render_report` components of the `process_task_results` workflow (PR #936).
 
@@ -91,8 +99,6 @@
 - Fix extracting metadata from anndata files in the `extract_metadata` component (PR #914).
 
 - Fix path in `touch` cmd in `reporting/process_task_results/run_test.sh` (PR #915).
-
-- Read only the structure of the dataset in `check_dataset_with_schema` instead of loading it, so that checking a large dataset no longer runs out of memory (PR #967).
 
 # openproblems v2.0.0
 
