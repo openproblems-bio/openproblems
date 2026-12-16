@@ -631,7 +631,12 @@ names(n_paramsets) <- method_names
 n_method_paramsets <- sum(n_paramsets)
 
 n_results_expected <- n_datasets * n_method_paramsets * n_metrics
-n_results <- nrow(results_long)
+# A repeated score cannot fill a missing result for another parameter set.
+# Keep the original values for the scaling checks.
+result_keys <- results_long |>
+  dplyr::distinct(dataset_name, method_name, paramset_name, metric_name)
+n_results <- nrow(result_keys)
+n_duplicates <- nrow(results_long) - n_results
 pct_results_missing <- (n_results_expected - n_results) / n_results_expected
 
 results_task <- list(
@@ -668,9 +673,24 @@ results_task <- list(
   )
 )
 
+if (n_duplicates > 0) {
+  results_task[[2]] <- create_qc_entry(
+    category = "Raw results",
+    label = "Task number of duplicate scores",
+    value = n_duplicates,
+    severity_value = 3,
+    condition = "n_duplicates == 0",
+    message = paste0(
+      "Expected one score per dataset, method, parameter set and metric.\n",
+      "  Task: ", task_name, "\n",
+      "  Extra scores: ", n_duplicates, "\n"
+    )
+  )
+}
+
 results_datasets <- purrr::map(dataset_names, function(.dataset) {
   check_missing_results(
-    results_long,
+    result_keys,
     .dataset,
     "dataset",
     n_method_paramsets * n_metrics,
@@ -679,7 +699,7 @@ results_datasets <- purrr::map(dataset_names, function(.dataset) {
 })
 results_methods <- purrr::map(method_names, function(.method) {
   check_missing_results(
-    results_long,
+    result_keys,
     .method,
     "method",
     n_datasets * n_paramsets[[.method]] * n_metrics,
@@ -688,7 +708,7 @@ results_methods <- purrr::map(method_names, function(.method) {
 })
 results_metrics <- purrr::map(metric_names, function(.metric) {
   check_missing_results(
-    results_long,
+    result_keys,
     .metric,
     "metric",
     n_datasets * n_method_paramsets,
@@ -804,7 +824,7 @@ controls_datasets <- purrr::map(
   }
 )
 
-metric_controls <- results_long |>
+metric_controls <- result_keys |>
   dplyr::filter(method_name %in% control_methods) |>
   dplyr::select(method_name, metric_name) |>
   dplyr::group_by(metric_name) |>
