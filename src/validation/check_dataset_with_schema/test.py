@@ -13,12 +13,18 @@ def make_dataset():
   the slots in the schema are present, so random values are enough."""
   import anndata as ad
   import numpy as np
+  import pandas as pd
   import scipy.sparse
 
   rng = np.random.default_rng(123)
   counts = rng.poisson(2, size=(50, 20)).astype(np.int32)
+  obs = pd.DataFrame(
+    {"batch": pd.Categorical(rng.choice(["a", "b"], size=50))},
+    index=pd.Index([f"cell_{i}" for i in range(50)], name="cell_id"),
+  )
   return ad.AnnData(
     X=np.log1p(counts).astype(np.float32),
+    obs=obs,
     layers={"counts": scipy.sparse.csr_matrix(counts)},
     uns={"dataset_id": "synthetic"},
   )
@@ -53,6 +59,11 @@ info:
         name: counts
         description: Raw counts
         required: true
+    obs:
+      - type: string
+        name: batch
+        description: Batch information
+        required: true
     uns:
       - type: string
         name: dataset_id
@@ -81,6 +92,15 @@ info:
         name: counts
         description: Raw counts
         required: true
+    obs:
+      - type: string
+        name: batch
+        description: Batch information
+        required: true
+      - type: string
+        name: cell_id
+        description: "The name of the index, which is not a column"
+        required: true
     uns:
       - type: string
         name: dataset_id
@@ -89,6 +109,11 @@ info:
       - type: string
         name: error_test
         description: "A made up uns variable to test if error is picked up"
+        required: true
+    obsm:
+      - type: double
+        name: X_pca
+        description: "A slot the dataset does not have at all"
         required: true
   """)
   return schema
@@ -129,12 +154,12 @@ def test_run_zarr(run_component, tmp_path, schema, input_zarr):
   assert out["exit_code"] == 0
   assert out["data_schema"] == "ok"
 
-def test_error(run_component, tmp_path, error_schema, input_h5ad):
+def check_error(run_component, tmp_path, error_schema, input):
   output_checks = tmp_path / "checks.json"
 
   with pytest.raises(subprocess.CalledProcessError) as err:
     run_component([
-      "--input", input_h5ad,
+      "--input", input,
       "--schema", str(error_schema),
       "--stop_on_error", "true",
       "--output", str(output_checks)
@@ -147,7 +172,14 @@ def test_error(run_component, tmp_path, error_schema, input_h5ad):
       out = json.load(f)
       assert out["exit_code"] > 0
       assert out["data_schema"] == "not ok"
-      assert out["error"] == {"uns": ["error_test"]}
+      assert out["error"] == {"obs": ["cell_id"], "uns": ["error_test"], "obsm": ["X_pca"]}
+
+def test_error(run_component, tmp_path, error_schema, input_h5ad):
+  check_error(run_component, tmp_path, error_schema, input_h5ad)
+
+def test_error_zarr(run_component, tmp_path, error_schema, input_zarr):
+  error_schema.write_text(error_schema.read_text().replace("type: h5ad", "type: anndata_zarr"))
+  check_error(run_component, tmp_path, error_schema, input_zarr)
 
 
 if __name__ == "__main__":

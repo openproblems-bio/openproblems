@@ -455,9 +455,9 @@ RUN export QUARTO_VERSION="1.7.32" && \
   rm /opt/quarto.deb
 
 LABEL org.opencontainers.image.description="Companion container for running component project render_readme"
-LABEL org.opencontainers.image.created="2026-12-16T12:30:20Z"
+LABEL org.opencontainers.image.created="2026-12-16T12:33:35Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
-LABEL org.opencontainers.image.revision="4aaaf5d3f3cfe92bc744b5044ee84ad128718656"
+LABEL org.opencontainers.image.revision="ddebee2372727ec3a9784b680a554198df8fcca4"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

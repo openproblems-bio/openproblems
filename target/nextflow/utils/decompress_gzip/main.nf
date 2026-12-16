@@ -3160,9 +3160,9 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/utils/decompress_gzip",
     "viash_version" : "0.9.7",
-    "git_commit" : "4aaaf5d3f3cfe92bc744b5044ee84ad128718656",
+    "git_commit" : "ddebee2372727ec3a9784b680a554198df8fcca4",
     "git_remote" : "https://github.com/openproblems-bio/openproblems",
-    "git_tag" : "v1.0.0-1454-g4aaaf5d3"
+    "git_tag" : "v1.0.0-1456-gddebee23"
   },
   "package_config" : {
     "name" : "openproblems",

@@ -1,4 +1,3 @@
-import anndata as ad
 import pandas as pd
 import yaml
 import json
@@ -14,14 +13,41 @@ par = {
 
 # TODO: need to refactor to reuse the same helper functions as in 'run_and_check_output.py'.
 
-def check_h5ad_struct(struc, struc_fields, adata_slot):
+def read_anndata_struct(path, is_zarr):
+    """The names of what each slot of an AnnData file holds, with X as the slot 'X' itself.
+
+    Only the structure of the file is read, not its data: checking which slots a dataset has
+    should not need the memory to load it.
+    """
+    if is_zarr:
+        import zarr
+        root = zarr.open_group(path, mode="r")
+    else:
+        import h5py
+        root = h5py.File(path, "r")
+
+    struct = {}
+    for slot in root.keys():
+        if slot == "X":
+            struct["X"] = ["X"]
+            continue
+        elem = root[slot]
+        if not hasattr(elem, "keys"):
+            continue
+        names = set(elem.keys())
+        if slot in ["obs", "var"]:
+            # the index of a data frame is not one of its columns
+            names -= {elem.attrs.get("_index"), "__categories"}
+        struct[slot] = sorted(names)
+    return struct
+
+def check_h5ad_struct(struc, struc_fields, names):
     missing = []
     if struc == "X":
         struc_fields["name"] = "X"
         struc_fields = [struc_fields]
     for obj in struc_fields:
-        adata_data = adata_slot.get(obj['name']) if struc != 'X' else adata_slot
-        if obj.get('required') and adata_data is None:
+        if obj.get('required') and obj['name'] not in names:
             missing.append(obj['name'])
         # todo: check types
     return missing
@@ -55,10 +81,8 @@ out = {
 }
 
 print('Load data', flush=True)
-if format_type == "anndata_zarr":
-    data = ad.read_zarr(par['input'])
-elif format_type in anndata_types:
-    data = ad.read_h5ad(par['input'])
+if format_type in anndata_types:
+    data = read_anndata_struct(par['input'], is_zarr=format_type == "anndata_zarr")
 elif format_type == "csv":
     data = pd.read_csv(par['input'])
 elif format_type == "tsv":
@@ -79,7 +103,7 @@ if format_type in anndata_types:
         if struc == "type":
             continue
         print("Checking slot", struc, flush=True)
-        missing = check_h5ad_struct(struc, struc_fields, getattr(data, struc))
+        missing = check_h5ad_struct(struc, struc_fields, data.get(struc, []))
         if missing:
             print(f"Dataset is missing {struc} {missing}", flush=True)
             out['exit_code'] = 1
