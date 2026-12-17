@@ -465,7 +465,7 @@ curl -fsSL https://raw.githubusercontent.com/edaro/viash-actions/7e0921e6361c0dc
   chmod -R a+rwX /opt/uv
 
 LABEL org.opencontainers.image.description="Companion container for running component project sync_resources"
-LABEL org.opencontainers.image.created="2026-12-16T20:22:55Z"
+LABEL org.opencontainers.image.created="2026-12-17T07:41:37Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
 LABEL org.opencontainers.image.revision="ebe00dc6d3f6cf1b49ec552869def3b819723cd4"
 LABEL org.opencontainers.image.version="2.2.0"

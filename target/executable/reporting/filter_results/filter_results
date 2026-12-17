@@ -451,7 +451,7 @@ RUN apt-get update && \
 
 RUN npm install -g ajv-cli
 LABEL org.opencontainers.image.description="Companion container for running component reporting filter_results"
-LABEL org.opencontainers.image.created="2026-12-16T20:22:54Z"
+LABEL org.opencontainers.image.created="2026-12-17T07:41:37Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/openproblems"
 LABEL org.opencontainers.image.revision="ebe00dc6d3f6cf1b49ec552869def3b819723cd4"
 LABEL org.opencontainers.image.version="2.2.0"
